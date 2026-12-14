@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="celadon">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f8f3" id="themeColorMeta" />
   <title>清茗志 · 全球茶文化与茶点搭配展示馆</title>
-  <meta name="description" content="全球茶叶展示库与茶点搭配指南：收录 40 款全球经典名茶与 86 组精选茶点搭配，提供五维风味雷达图、交互冲泡计时器、智能荐茶向导、逆向茶点图鉴、横向对比台与个人品茗手账。" />
+  <meta name="description" content="全球茶叶展示库与茶点搭配指南：收录 88 款全球经典名茶与 188 组精选茶点搭配，横跨全球 10 大茶区，提供茶汤光谱墙、五维风味雷达图、交互冲泡计时与克重换算、10 场景定制茶席生成器、智能荐茶向导、逆向茶点图鉴与个人品茗手账。" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -57,6 +58,20 @@
           <span class="nav-badge nav-badge-subtle" id="myListCountBadge" hidden>0</span>
         </button>
       </nav>
+
+      <div class="header-utils">
+        <button type="button" class="util-btn" id="openCmdBtn" title="全局快捷检索 (⌘K / Ctrl+K)" aria-label="打开全局快捷检索">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="16.65" y1="16.65" x2="21" y2="21" />
+          </svg>
+          <span class="util-kbd">⌘K</span>
+        </button>
+        <button type="button" class="util-btn" id="themeToggleBtn" title="切换茶室主题（清晨青瓷 / 宣纸暖茶 / 夜读乌龙）" aria-label="切换页面主题">
+          <span id="themeIcon">🌿</span>
+          <span class="util-label" id="themeLabel">青瓷</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -68,36 +83,38 @@
           <p class="hero-eyebrow">GLOBAL TEA CULTURE &amp; PAIRING ATLAS</p>
           <h1 class="hero-title">一盏风土，一口茶点<br />全球茶文化展示馆</h1>
           <p class="hero-desc">
-            收录全球 40 款经典名茶与 86 组精选茶点搭配，呈现五维风味光谱、水温器具、分步冲泡计时与冷泡指南；既可按风味智能荐茶，也可由心仪点心反向寻茶。
+            收录横跨全球 10 大茶区的 88 款经典名茶与 188 组茶点搭配，呈现五维风味光谱、茶汤色卡、交互冲泡计时与投茶量换算；支持产区直达、智能荐茶、10 场景定制茶席与以点寻茶。
           </p>
           <div class="hero-actions">
             <button type="button" class="btn btn-primary" id="heroExploreBtn">浏览全球茶库</button>
-            <button type="button" class="btn btn-secondary" id="heroSommelierBtn">✨ 今日智能荐茶</button>
-            <button type="button" class="btn btn-outline" id="heroRandomBtn">🎋 抽一盏茶签</button>
+            <button type="button" class="btn btn-secondary" id="heroSommelierBtn">✨ 智能荐茶</button>
+            <button type="button" class="btn btn-secondary" id="heroTeaTableBtn">🫖 定制茶席</button>
+            <button type="button" class="btn btn-outline" id="heroRandomBtn">🎋 抽茶签</button>
+            <button type="button" class="btn btn-outline" id="heroQuizBtn">🎯 识香测验</button>
           </div>
           <dl class="hero-stats">
             <div class="stat-item">
               <dt>典藏茶品</dt>
-              <dd id="statTotalTeas">40 款</dd>
+              <dd id="statTotalTeas">88 款</dd>
             </div>
             <div class="stat-item">
-              <dt>涵盖茶类</dt>
-              <dd>8 大类</dd>
+              <dt>世界茶区</dt>
+              <dd id="statTotalRegions">10 大产区</dd>
             </div>
             <div class="stat-item">
               <dt>茶点搭配</dt>
-              <dd id="statTotalPairings">86 组</dd>
+              <dd id="statTotalPairings">188 组</dd>
             </div>
             <div class="stat-item">
               <dt>我的品鉴</dt>
-              <dd id="statTastedProgress">0 / 40</dd>
+              <dd id="statTastedProgress">0 / 88</dd>
             </div>
           </dl>
         </div>
         <div class="hero-visual">
           <figure class="hero-figure">
             <img src="./assets/hero-tea.jpg" alt="阳光洒满原木茶桌，摆放青瓷盖碗、公道杯倾倒茶汤、各色茶汤品茗杯与和菓子、司康茶点" loading="eager" />
-            <figcaption class="hero-caption">从嫩绿、杏黄到琥珀宝石红——不同发酵度呈现各具魅力的茶汤光谱</figcaption>
+            <figcaption class="hero-caption">从嫩绿、杏黄、琥珀红到梦幻蝶豆蓝——一席尽览全球茶汤光谱</figcaption>
           </figure>
         </div>
       </div>
@@ -106,10 +123,34 @@
     <!-- 视图一：茶叶图鉴 -->
     <section class="view-section is-active" id="galleryView" aria-label="全球茶叶展示库">
       <div class="container">
+        <!-- 交互式全球茶汤光谱色卡墙 -->
+        <div class="spectrum-card" id="spectrumCard">
+          <div class="spectrum-head">
+            <div>
+              <strong class="spectrum-title">全球茶汤光谱墙</strong>
+              <span class="spectrum-sub" id="spectrumHoverLabel">悬停预览汤色，点击直达对应茶品档案</span>
+            </div>
+            <button type="button" class="reset-link" id="toggleSpectrumBtn">收起</button>
+          </div>
+          <div class="spectrum-strip" id="liquorSpectrumBar" aria-label="茶汤色泽光谱快捷导航"></div>
+        </div>
+
+        <!-- 最近浏览条（有记录时自动显示） -->
+        <div class="recent-strip" id="recentStrip" hidden>
+          <span class="recent-label">最近品阅：</span>
+          <div class="recent-chips" id="recentChips"></div>
+        </div>
+
         <!-- 茶类分类导航条 -->
         <div class="category-bar-wrap">
           <div class="category-bar" id="categoryBar" role="tablist" aria-label="茶类分类"></div>
           <p class="category-hint" id="categoryDescHint"></p>
+        </div>
+
+        <!-- 世界产区一键直达条 -->
+        <div class="region-bar-wrap">
+          <span class="region-bar-label">🌍 世界产区：</span>
+          <div class="region-bar" id="regionFilterBar" role="group" aria-label="世界茶区快捷筛选"></div>
         </div>
 
         <!-- 搜索与多条件筛选面板 -->
@@ -124,7 +165,7 @@
                 type="search"
                 id="searchInput"
                 class="search-input"
-                placeholder="搜索茶名、产地、香气口感、器具或点心（按 / 快速聚焦）..."
+                placeholder="搜索茶名、产地、香气口感、器具或点心（按 / 聚焦，⌘K 全局检索）..."
                 autocomplete="off"
               />
               <button type="button" class="search-clear" id="searchClearBtn" aria-label="清空搜索" hidden>×</button>
@@ -227,7 +268,7 @@
 
           <div class="filter-meta-row">
             <div class="result-summary">
-              共展示 <strong id="resultCount">40</strong> 款茶品
+              共展示 <strong id="resultCount">88</strong> 款茶品
             </div>
             <div class="active-chips" id="activeFilterChips"></div>
             <button type="button" class="reset-link" id="resetFiltersBtn" hidden>重置全部筛选</button>
@@ -260,6 +301,7 @@
             <p class="section-desc">手边正好有一块司康、绿豆糕、和菓子或咸香小点？按茶点类型、甜度与质地挑选，立刻找到最契合它的茶汤与搭配逻辑。</p>
           </div>
           <div class="compare-header-actions">
+            <button type="button" class="btn btn-primary" id="pastryTeaTableBtn">🫖 定制整桌茶席</button>
             <button type="button" class="btn btn-secondary" id="pastryToGalleryBtn">返回茶叶图鉴</button>
           </div>
         </div>
@@ -307,6 +349,14 @@
               <option value="冰凉">冰凉冷点</option>
             </select>
           </div>
+          <div class="quick-filter-row pastry-principle-row" id="pastryPrincipleRow" aria-label="按搭配原理快捷筛选">
+            <span class="quick-filter-label">搭配逻辑：</span>
+            <button type="button" class="quick-pill" data-pastry-principle="解腻">🍋 解腻清爽</button>
+            <button type="button" class="quick-pill" data-pastry-principle="共振">✨ 香气共振</button>
+            <button type="button" class="quick-pill" data-pastry-principle="平衡">⚖️ 甜鲜平衡</button>
+            <button type="button" class="quick-pill" data-pastry-principle="风土">🌍 地域风土</button>
+            <button type="button" class="quick-pill" data-pastry-principle="提">🌟 提亮鲜韵</button>
+          </div>
           <div class="filter-meta-row">
             <div class="result-summary">共收录 <strong id="pastryResultCount">0</strong> 款特色茶点搭配</div>
             <button type="button" class="reset-link" id="resetPastryFiltersBtn" hidden>重置茶点筛选</button>
@@ -324,13 +374,14 @@
           <div>
             <p class="section-eyebrow">SIDE-BY-SIDE PAIRING COMPARISON</p>
             <h2 class="section-title">茶与点心搭配对比台</h2>
-            <p class="section-desc">横向比较最多 4 款茶品的五维风味光谱、冲泡参数与精选茶点搭配，支持一键生成分享链接。</p>
+            <p class="section-desc">横向比较最多 4 款茶品的五维风味光谱、冲泡参数与精选茶点搭配，支持高亮差异行与一键生成分享链接。</p>
           </div>
           <div class="compare-header-actions">
             <label class="diff-toggle-label">
               <input type="checkbox" id="compareDiffToggle" />
               <span>高亮差异行</span>
             </label>
+            <button type="button" class="btn btn-secondary" id="copyCompareSummaryBtn">📋 复制对比摘要</button>
             <button type="button" class="btn btn-secondary" id="shareCompareBtn">🔗 复制对比链接</button>
             <button type="button" class="btn btn-outline" id="clearCompareBtn">清空对比</button>
             <button type="button" class="btn btn-outline" id="backToGalleryBtn">返回图鉴</button>
@@ -371,11 +422,14 @@
           <div>
             <p class="section-eyebrow">PERSONAL TEA JOURNAL</p>
             <h2 class="section-title">我的茶单与品茗手账</h2>
-            <p class="section-desc">记录你收藏的心仪茶品、已品鉴打卡进度与个人风味笔记，所有记录保存在本地浏览器中。</p>
+            <p class="section-desc">记录你收藏的心仪茶品、已品鉴打卡进度、茶艺进阶徽章与个人风味笔记，支持 JSON 导出与恢复。</p>
           </div>
           <div class="compare-header-actions">
-            <button type="button" class="btn btn-secondary" id="exportMyListBtn">📋 复制茶单文本</button>
-            <button type="button" class="btn btn-outline" id="myListToGalleryBtn">去探索更多茶品</button>
+            <button type="button" class="btn btn-primary" id="myListQuizBtn">🎯 识香测验进阶</button>
+            <button type="button" class="btn btn-secondary" id="exportMyListBtn">📋 复制茶单</button>
+            <button type="button" class="btn btn-outline" id="exportBackupBtn">⬇ 导出备份</button>
+            <button type="button" class="btn btn-outline" id="importBackupBtn">⬆ 导入恢复</button>
+            <input type="file" id="importBackupInput" accept="application/json,.json" hidden />
           </div>
         </div>
 
@@ -418,17 +472,19 @@
   <!-- 返回顶部 -->
   <button type="button" class="back-to-top" id="backToTopBtn" aria-label="返回页面顶部" hidden>↑</button>
 
-  <!-- 茶叶详情模态层（支持深链接 #tea=id） -->
+  <!-- 茶叶详情模态层 -->
   <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
-    <div class="modal-dialog">
-      <div class="modal-topbar">
+    <div class="modal-dialog" id="detailDialog">
+      <div class="sheet-handle" id="detailSheetHandle" aria-hidden="true"><span></span></div>
+      <div class="modal-topbar" id="detailTopbar">
         <div class="modal-nav-group">
-          <button type="button" class="icon-btn" id="detailPrevBtn" aria-label="上一款茶">← 上一款</button>
-          <button type="button" class="icon-btn" id="detailNextBtn" aria-label="下一款茶">下一款 →</button>
+          <button type="button" class="icon-btn detail-home-btn" id="detailHomeBtn" aria-label="返回首页">← 返回首页</button>
+          <button type="button" class="icon-btn" id="detailPrevBtn" aria-label="上一款茶">‹ 上款</button>
+          <button type="button" class="icon-btn" id="detailNextBtn" aria-label="下一款茶">下款 ›</button>
         </div>
         <div class="modal-top-actions">
-          <button type="button" class="icon-btn" id="detailShareBtn" title="复制本茶分享链接">🔗 分享</button>
-          <button type="button" class="icon-btn" id="detailCopyBrewBtn" title="复制冲泡参数与茶点">📋 复制参数</button>
+          <button type="button" class="icon-btn" id="detailShareBtn" title="复制本茶分享链接">🔗 <span class="hide-xs">分享</span></button>
+          <button type="button" class="icon-btn" id="detailCopyBrewBtn" title="复制冲泡参数与茶点">📋 <span class="hide-xs">复制</span></button>
           <button type="button" class="modal-close" id="detailCloseBtn" aria-label="关闭详情">✕</button>
         </div>
       </div>
@@ -447,8 +503,85 @@
     </div>
   </div>
 
+  <!-- 定制茶席生成器模态层 -->
+  <div class="modal-backdrop" id="teaTableModal" role="dialog" aria-modal="true" aria-labelledby="teaTableTitle" hidden>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-topbar">
+        <strong class="modal-topbar-title" id="teaTableTitle">🫖 定制茶席方案生成器</strong>
+        <button type="button" class="modal-close" id="teaTableCloseBtn" aria-label="关闭茶席生成器">✕</button>
+      </div>
+      <div class="modal-body" id="teaTableModalBody"></div>
+    </div>
+  </div>
+
+  <!-- 茶道识香小测验模态层 -->
+  <div class="modal-backdrop" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizTitle" hidden>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-topbar">
+        <strong class="modal-topbar-title" id="quizTitle">🎯 茶道识香小测验（5 题随机）</strong>
+        <button type="button" class="modal-close" id="quizCloseBtn" aria-label="关闭测验">✕</button>
+      </div>
+      <div class="modal-body" id="quizModalBody"></div>
+    </div>
+  </div>
+
+  <!-- 全局快捷命令检索面板 (⌘K / Ctrl+K) -->
+  <div class="modal-backdrop" id="cmdPaletteModal" role="dialog" aria-modal="true" aria-label="全局快捷检索" hidden>
+    <div class="cmd-dialog">
+      <div class="cmd-input-row">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="16.65" y1="16.65" x2="21" y2="21" />
+        </svg>
+        <input type="search" id="cmdInput" class="cmd-input" placeholder="输入茶名、茶点、产区或功能（如：大红袍、司康、冷泡、茶席）..." autocomplete="off" />
+        <button type="button" class="icon-btn" id="cmdCloseBtn">Esc</button>
+      </div>
+      <div class="cmd-results" id="cmdResults"></div>
+    </div>
+  </div>
+
   <!-- 轻提示 Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- 移动端底部常驻导航栏 (<= 760px 显示) -->
+  <nav class="mobile-tab-bar" id="mobileTabBar" aria-label="移动端底部导航">
+    <button type="button" class="mobile-tab is-active" data-mobile-view="gallery">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </svg>
+      <span>图鉴</span>
+    </button>
+    <button type="button" class="mobile-tab" data-mobile-view="pastry">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 3c-4.5 0-8 2.8-8 6.5 0 2 1 3.7 2.5 4.8V19a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-4.7c1.5-1.1 2.5-2.8 2.5-4.8C20 5.8 16.5 3 12 3z" />
+        <line x1="6.5" y1="14.5" x2="17.5" y2="14.5" />
+      </svg>
+      <span>茶点</span>
+    </button>
+    <button type="button" class="mobile-tab" data-mobile-view="compare">
+      <span class="mobile-tab-icon-wrap">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4" />
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+          <line x1="12" y1="3" x2="12" y2="21" />
+        </svg>
+        <span class="mobile-tab-badge" id="mobileCompareBadge">3</span>
+      </span>
+      <span>对比</span>
+    </button>
+    <button type="button" class="mobile-tab" data-mobile-view="my-list">
+      <span class="mobile-tab-icon-wrap">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+        </svg>
+        <span class="mobile-tab-badge mobile-tab-badge-rose" id="mobileMyListBadge" hidden>0</span>
+      </span>
+      <span>茶单</span>
+    </button>
+  </nav>
 
   <footer class="site-footer">
     <div class="container footer-inner">
@@ -456,14 +589,18 @@
         <strong>清茗志 · World Tea Atlas</strong>
         <span>全球茶文化与茶点搭配展示馆</span>
       </div>
-      <p class="footer-note">纯静态零依赖构建 · 按 <code>/</code> 快捷搜索 · 愿每一杯茶都恰逢其时</p>
+      <p class="footer-note">纯静态零依赖构建 · 按 <code>⌘K</code> 全局直达 · 按 <code>/</code> 快捷搜索 · 愿每一杯茶都恰逢其时</p>
     </div>
   </footer>
 
   <script src="./js/tea-data.js"></script>
+  <script src="./js/tea-data-extra.js"></script>
+  <script src="./js/tea-data-v4.js"></script>
+  <script src="./js/tea-data-v5.js"></script>
   <script src="./js/storage.js"></script>
   <script src="./js/charts.js"></script>
   <script src="./js/brew-timer.js"></script>
+  <script src="./js/tea-table.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /**
- * 清茗志 · 本地持久化模块 (localStorage)
- * 管理收藏茶品、已品鉴打卡、个人星级评分与品茗笔记、对比列表与视图偏好。
+ * 清茗志 · 本地持久化模块 (localStorage V3)
+ * 管理收藏、已品鉴打卡、个人评分笔记、对比列表、视图偏好、主题模式、最近浏览与识香测验记录。
  */
 (() => {
   'use strict';
@@ -10,16 +10,20 @@
   const defaultData = {
     favorites: [],
     tasted: [],
-    notes: {},     // { [teaId]: { rating: 1-5, text: string, updatedAt: number } }
+    notes: {},
     compareIds: ['west-lake-longjing', 'fuding-silver-needle', 'anxi-tieguanyin'],
-    viewMode: 'grid', // 'grid' | 'list'
-    timerMuted: false
+    viewMode: 'grid',
+    timerMuted: false,
+    theme: 'celadon', // 'celadon' | 'parchment' | 'night'
+    recentIds: [],
+    quizBestScore: 0,
+    quizCompleted: 0
   };
 
   function load() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { ...defaultData, favorites: [], tasted: [], notes: {} };
+      if (!raw) return { ...defaultData, favorites: [], tasted: [], notes: {}, recentIds: [] };
       const parsed = JSON.parse(raw);
       return {
         favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
@@ -27,10 +31,14 @@
         notes: parsed.notes && typeof parsed.notes === 'object' ? parsed.notes : {},
         compareIds: Array.isArray(parsed.compareIds) ? parsed.compareIds : [...defaultData.compareIds],
         viewMode: parsed.viewMode === 'list' ? 'list' : 'grid',
-        timerMuted: Boolean(parsed.timerMuted)
+        timerMuted: Boolean(parsed.timerMuted),
+        theme: ['celadon', 'parchment', 'night'].includes(parsed.theme) ? parsed.theme : 'celadon',
+        recentIds: Array.isArray(parsed.recentIds) ? parsed.recentIds.slice(0, 8) : [],
+        quizBestScore: Number(parsed.quizBestScore) || 0,
+        quizCompleted: Number(parsed.quizCompleted) || 0
       };
     } catch {
-      return { ...defaultData, favorites: [], tasted: [], notes: {} };
+      return { ...defaultData, favorites: [], tasted: [], notes: {}, recentIds: [] };
     }
   }
 
@@ -53,11 +61,8 @@
     },
     toggleFavorite(id) {
       const idx = cache.favorites.indexOf(id);
-      if (idx >= 0) {
-        cache.favorites.splice(idx, 1);
-      } else {
-        cache.favorites.unshift(id);
-      }
+      if (idx >= 0) cache.favorites.splice(idx, 1);
+      else cache.favorites.unshift(id);
       save(cache);
       return idx < 0;
     },
@@ -66,11 +71,8 @@
     },
     toggleTasted(id) {
       const idx = cache.tasted.indexOf(id);
-      if (idx >= 0) {
-        cache.tasted.splice(idx, 1);
-      } else {
-        cache.tasted.unshift(id);
-      }
+      if (idx >= 0) cache.tasted.splice(idx, 1);
+      else cache.tasted.unshift(id);
       save(cache);
       return idx < 0;
     },
@@ -111,6 +113,79 @@
     setTimerMuted(muted) {
       cache.timerMuted = Boolean(muted);
       save(cache);
+    },
+    getTheme() {
+      return cache.theme;
+    },
+    setTheme(theme) {
+      cache.theme = ['celadon', 'parchment', 'night'].includes(theme) ? theme : 'celadon';
+      save(cache);
+    },
+    getRecentIds() {
+      return [...cache.recentIds];
+    },
+    pushRecent(id) {
+      cache.recentIds = [id, ...cache.recentIds.filter((x) => x !== id)].slice(0, 6);
+      save(cache);
+    },
+    recordQuiz(score) {
+      cache.quizCompleted = (cache.quizCompleted || 0) + 1;
+      if (score > (cache.quizBestScore || 0)) {
+        cache.quizBestScore = score;
+      }
+      save(cache);
+    },
+    getRankInfo(totalTeas) {
+      const points =
+        cache.tasted.length * 3 +
+        cache.favorites.length +
+        Object.keys(cache.notes).length * 2 +
+        (cache.quizBestScore || 0) * 2;
+      if (points >= 60) return { title: '博物茶师', icon: '🏆', nextHint: '已臻全球茶文化博雅之境' };
+      if (points >= 30) return { title: '寻香茶客', icon: '🌿', nextHint: `再积 ${60 - points} 点品茗值晋升「博物茶师」` };
+      if (points >= 12) return { title: '清茗雅士', icon: '🍵', nextHint: `再积 ${30 - points} 点品茗值晋升「寻香茶客」` };
+      return {
+        title: '初入茶门',
+        icon: '🌱',
+        nextHint: `打卡品鉴、写笔记或完成识香测验即可进阶（当前进度 ${cache.tasted.length}/${totalTeas}）`
+      };
+    },
+    exportBackupJson() {
+      return JSON.stringify(
+        {
+          app: 'tea-museum',
+          version: 3,
+          exportedAt: new Date().toISOString(),
+          data: {
+            favorites: cache.favorites,
+            tasted: cache.tasted,
+            notes: cache.notes,
+            quizBestScore: cache.quizBestScore,
+            quizCompleted: cache.quizCompleted
+          }
+        },
+        null,
+        2
+      );
+    },
+    importBackupJson(raw) {
+      const parsed = JSON.parse(raw);
+      const src = parsed && parsed.data ? parsed.data : parsed;
+      if (!src || typeof src !== 'object') throw new Error('无效备份格式');
+      if (Array.isArray(src.favorites)) {
+        cache.favorites = Array.from(new Set([...src.favorites, ...cache.favorites]));
+      }
+      if (Array.isArray(src.tasted)) {
+        cache.tasted = Array.from(new Set([...src.tasted, ...cache.tasted]));
+      }
+      if (src.notes && typeof src.notes === 'object') {
+        cache.notes = { ...cache.notes, ...src.notes };
+      }
+      if (Number(src.quizBestScore) > cache.quizBestScore) {
+        cache.quizBestScore = Number(src.quizBestScore);
+      }
+      save(cache);
+      return cache;
     },
     exportSummaryText(teas) {
       const lines = ['【清茗志 · 我的茶单与品茗笔记】', ''];

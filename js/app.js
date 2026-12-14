@@ -1,25 +1,93 @@
 /**
- * 清茗志 · 全球茶文化与茶点搭配展示馆 (V2)
- * 主应用逻辑：茶叶图鉴、茶点逆向图鉴、搭配对比台、我的茶单手账、智能荐茶向导、交互计时与深链接路由
+ * 清茗志 · 全球茶文化与茶点搭配展示馆 (V5)
+ * 主应用逻辑：88 款茶叶图鉴（10 大产区）、188 组茶点逆向图鉴（7 大标准分类）、世界产区直达条、
+ * 茶汤光谱墙、搭配对比台（12 组预设 + 一键摘要复制）、我的茶单手账、智能荐茶、10 场景定制茶席、
+ * 识香测验、投茶量换算、详情锚点直达、三主题切换、⌘K 全局命令检索与移动端原生体感优化
  */
 (() => {
   'use strict';
 
   const TEAS = window.TEA_LIBRARY || [];
+
+  // 统一归并历史茶点大类至 7 大标准茶点分类，确保筛选与茶点图鉴整齐清晰
+  const PASTRY_TYPE_MAP = {
+    中式茶点: '中式糕点',
+    西式甜点: '西式烘焙',
+    和菓子: '日式和菓子',
+    咸口点心: '咸香茶点',
+    乳酪轻食: '咸香茶点',
+    坚果蜜饯: '坚果轻食',
+    香料与地域茶点: '异域甜点'
+  };
+  TEAS.forEach((tea) => {
+    if (Array.isArray(tea.pairings)) {
+      tea.pairings.forEach((item) => {
+        if (item && PASTRY_TYPE_MAP[item.type]) {
+          item.type = PASTRY_TYPE_MAP[item.type];
+        }
+      });
+    }
+  });
+  const TEA_MAP = new Map(TEAS.map((t) => [t.id, t]));
+  const getTeaById = (id) => TEA_MAP.get(id);
   const CATEGORIES = window.TEA_CATEGORIES || [];
   const PRESETS = window.COMPARISON_PRESETS || [];
   const Storage = window.TeaStorage;
   const Charts = window.TeaCharts;
   const Timer = window.BrewTimer;
+  const TeaTable = window.TeaTable;
   const MAX_COMPARE = 4;
 
-  const initialCompare = (Storage ? Storage.getCompareIds() : []).filter((id) =>
-    TEAS.some((t) => t.id === id)
+  // 预构建搜索索引（避免每次键入重复拼接 88 款茶的 15 个字段）
+  const SEARCH_INDEX = new Map(
+    TEAS.map((tea) => [
+      tea.id,
+      [
+        tea.name,
+        tea.enName,
+        tea.category,
+        tea.region,
+        tea.origin,
+        tea.appearance,
+        tea.aroma,
+        tea.tasteDesc,
+        tea.tasteProfile.join(' '),
+        tea.teaware,
+        tea.brewMethod,
+        tea.coldBrew || '',
+        tea.story || '',
+        tea.drinkingAdvice,
+        tea.caffeine === '无' ? '无咖啡因' : '',
+        tea.pairings
+          .map((p) => `${p.name} ${p.type} ${p.flavorTag} ${p.principle} ${p.reason}`)
+          .join(' ')
+      ]
+        .join(' ')
+        .toLowerCase()
+    ])
   );
 
+  function debounce(fn, delay = 120) {
+    let timer = null;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), delay);
+    };
+  }
+
+  const THEMES = [
+    { id: 'celadon', icon: '🌿', label: '青瓷', name: '清晨青瓷', themeColor: '#f6f8f3' },
+    { id: 'parchment', icon: '📜', label: '宣纸', name: '宣纸暖茶', themeColor: '#f5efe4' },
+    { id: 'night', icon: '🌙', label: '夜读', name: '夜读乌龙', themeColor: '#111815' }
+  ];
+
+  const initialCompare = (Storage ? Storage.getCompareIds() : []).filter((id) => TEA_MAP.has(id));
+
   const state = {
-    view: 'gallery', // 'gallery' | 'pastry' | 'compare' | 'my-list'
+    view: 'gallery',
     viewMode: Storage ? Storage.getViewMode() : 'grid',
+    theme: Storage ? Storage.getTheme() : 'celadon',
+    spectrumCollapsed: false,
     category: 'all',
     search: '',
     region: 'all',
@@ -30,14 +98,13 @@
     quickFilters: new Set(),
     sort: 'default',
 
-    // 茶点图鉴筛选
     pastryCategory: 'all',
     pastrySearch: '',
     pastrySweetness: 'all',
     pastryTexture: 'all',
     pastryTemp: 'all',
+    pastryPrinciple: '',
 
-    // 对比台
     compareIds:
       initialCompare.length > 0
         ? initialCompare.slice(0, MAX_COMPARE)
@@ -46,10 +113,8 @@
     pickerPastry: 'all',
     compareDiffOnly: false,
 
-    // 我的茶单
     journalTab: 'favorites',
 
-    // 智能荐茶向导
     sommelier: {
       time: '午后小憩',
       caffeine: '不限',
@@ -57,25 +122,37 @@
       method: '不限'
     },
 
+    cmdActiveIdx: 0,
+    cmdItems: [],
     activeDetailId: null,
     mobileFiltersOpen: false
   };
 
-  // DOM 缓存
   const els = {
+    themeColorMeta: document.getElementById('themeColorMeta'),
     navGallery: document.getElementById('navGallery'),
     navPastry: document.getElementById('navPastry'),
     navCompare: document.getElementById('navCompare'),
     navMyList: document.getElementById('navMyList'),
+    mobileTabBar: document.getElementById('mobileTabBar'),
+    mobileCompareBadge: document.getElementById('mobileCompareBadge'),
+    mobileMyListBadge: document.getElementById('mobileMyListBadge'),
     brandLink: document.getElementById('brandLink'),
     compareCountBadge: document.getElementById('compareCountBadge'),
     myListCountBadge: document.getElementById('myListCountBadge'),
+    openCmdBtn: document.getElementById('openCmdBtn'),
+    themeToggleBtn: document.getElementById('themeToggleBtn'),
+    themeIcon: document.getElementById('themeIcon'),
+    themeLabel: document.getElementById('themeLabel'),
 
     heroSection: document.getElementById('heroSection'),
     heroExploreBtn: document.getElementById('heroExploreBtn'),
     heroSommelierBtn: document.getElementById('heroSommelierBtn'),
+    heroTeaTableBtn: document.getElementById('heroTeaTableBtn'),
     heroRandomBtn: document.getElementById('heroRandomBtn'),
+    heroQuizBtn: document.getElementById('heroQuizBtn'),
     statTotalTeas: document.getElementById('statTotalTeas'),
+    statTotalRegions: document.getElementById('statTotalRegions'),
     statTotalPairings: document.getElementById('statTotalPairings'),
     statTastedProgress: document.getElementById('statTastedProgress'),
 
@@ -84,8 +161,15 @@
     compareView: document.getElementById('compareView'),
     myListView: document.getElementById('myListView'),
 
+    liquorSpectrumBar: document.getElementById('liquorSpectrumBar'),
+    spectrumHoverLabel: document.getElementById('spectrumHoverLabel'),
+    toggleSpectrumBtn: document.getElementById('toggleSpectrumBtn'),
+    recentStrip: document.getElementById('recentStrip'),
+    recentChips: document.getElementById('recentChips'),
+
     categoryBar: document.getElementById('categoryBar'),
     categoryDescHint: document.getElementById('categoryDescHint'),
+    regionFilterBar: document.getElementById('regionFilterBar'),
     searchInput: document.getElementById('searchInput'),
     searchClearBtn: document.getElementById('searchClearBtn'),
     viewGridBtn: document.getElementById('viewGridBtn'),
@@ -113,9 +197,11 @@
     pastrySweetnessFilter: document.getElementById('pastrySweetnessFilter'),
     pastryTextureFilter: document.getElementById('pastryTextureFilter'),
     pastryTempFilter: document.getElementById('pastryTempFilter'),
+    pastryPrincipleRow: document.getElementById('pastryPrincipleRow'),
     pastryResultCount: document.getElementById('pastryResultCount'),
     resetPastryFiltersBtn: document.getElementById('resetPastryFiltersBtn'),
     pastryGrid: document.getElementById('pastryGrid'),
+    pastryTeaTableBtn: document.getElementById('pastryTeaTableBtn'),
     pastryToGalleryBtn: document.getElementById('pastryToGalleryBtn'),
 
     presetStrip: document.getElementById('presetStrip'),
@@ -126,6 +212,7 @@
     compareRadarSlot: document.getElementById('compareRadarSlot'),
     compareTableShell: document.getElementById('compareTableShell'),
     compareDiffToggle: document.getElementById('compareDiffToggle'),
+    copyCompareSummaryBtn: document.getElementById('copyCompareSummaryBtn'),
     shareCompareBtn: document.getElementById('shareCompareBtn'),
     clearCompareBtn: document.getElementById('clearCompareBtn'),
     backToGalleryBtn: document.getElementById('backToGalleryBtn'),
@@ -133,8 +220,11 @@
     journalStatsCard: document.getElementById('journalStatsCard'),
     journalSubtabs: document.getElementById('journalSubtabs'),
     myListGrid: document.getElementById('myListGrid'),
+    myListQuizBtn: document.getElementById('myListQuizBtn'),
     exportMyListBtn: document.getElementById('exportMyListBtn'),
-    myListToGalleryBtn: document.getElementById('myListToGalleryBtn'),
+    exportBackupBtn: document.getElementById('exportBackupBtn'),
+    importBackupBtn: document.getElementById('importBackupBtn'),
+    importBackupInput: document.getElementById('importBackupInput'),
 
     compareDock: document.getElementById('compareDock'),
     dockCount: document.getElementById('dockCount'),
@@ -148,6 +238,10 @@
     backToTopBtn: document.getElementById('backToTopBtn'),
 
     detailModal: document.getElementById('detailModal'),
+    detailDialog: document.getElementById('detailDialog'),
+    detailTopbar: document.getElementById('detailTopbar'),
+    detailSheetHandle: document.getElementById('detailSheetHandle'),
+    detailHomeBtn: document.getElementById('detailHomeBtn'),
     detailModalBody: document.getElementById('detailModalBody'),
     detailCloseBtn: document.getElementById('detailCloseBtn'),
     detailPrevBtn: document.getElementById('detailPrevBtn'),
@@ -158,6 +252,19 @@
     sommelierModal: document.getElementById('sommelierModal'),
     sommelierModalBody: document.getElementById('sommelierModalBody'),
     sommelierCloseBtn: document.getElementById('sommelierCloseBtn'),
+
+    teaTableModal: document.getElementById('teaTableModal'),
+    teaTableModalBody: document.getElementById('teaTableModalBody'),
+    teaTableCloseBtn: document.getElementById('teaTableCloseBtn'),
+
+    quizModal: document.getElementById('quizModal'),
+    quizModalBody: document.getElementById('quizModalBody'),
+    quizCloseBtn: document.getElementById('quizCloseBtn'),
+
+    cmdPaletteModal: document.getElementById('cmdPaletteModal'),
+    cmdInput: document.getElementById('cmdInput'),
+    cmdResults: document.getElementById('cmdResults'),
+    cmdCloseBtn: document.getElementById('cmdCloseBtn'),
 
     toast: document.getElementById('toast')
   };
@@ -190,7 +297,7 @@
         return;
       }
     } catch {
-      // fallback below
+      // fallback
     }
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -202,7 +309,7 @@
       document.execCommand('copy');
       showToast(successMsg);
     } catch {
-      showToast('复制失败，请手动复制浏览器地址栏');
+      showToast('复制失败，请手动复制');
     }
     document.body.removeChild(ta);
   }
@@ -211,11 +318,8 @@
     const set = new Set();
     TEAS.forEach((tea) => {
       const val = extractor(tea);
-      if (Array.isArray(val)) {
-        val.forEach((item) => item && set.add(item));
-      } else if (val) {
-        set.add(val);
-      }
+      if (Array.isArray(val)) val.forEach((item) => item && set.add(item));
+      else if (val) set.add(val);
     });
     return Array.from(set);
   }
@@ -224,9 +328,81 @@
     return Charts.renderLiquorCup(tea, sizeClass);
   }
 
+  /* ===================== 主题系统 ===================== */
+  function applyTheme(themeId, announce = false) {
+    const t = THEMES.find((x) => x.id === themeId) || THEMES[0];
+    state.theme = t.id;
+    document.documentElement.setAttribute('data-theme', t.id);
+    if (els.themeColorMeta && t.themeColor) {
+      els.themeColorMeta.setAttribute('content', t.themeColor);
+    }
+    if (els.themeIcon) els.themeIcon.textContent = t.icon;
+    if (els.themeLabel) els.themeLabel.textContent = t.label;
+    if (Storage) Storage.setTheme(t.id);
+    if (announce) showToast(`${t.icon} 已切换至「${t.name}」主题`);
+  }
+
+  function cycleTheme() {
+    const idx = THEMES.findIndex((x) => x.id === state.theme);
+    const next = THEMES[(idx + 1) % THEMES.length];
+    applyTheme(next.id, true);
+  }
+
+  /* ===================== 茶汤光谱墙 & 最近浏览 ===================== */
+  function hexToLuminance(hex) {
+    const clean = String(hex || '#cccccc').replace('#', '');
+    const num = parseInt(clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean, 16);
+    const r = (num >> 16) & 255;
+    const g = (num >> 8) & 255;
+    const b = num & 255;
+    return 0.299 * r + 0.587 * g + 0.114 * b;
+  }
+
+  function renderLiquorSpectrum() {
+    if (!els.liquorSpectrumBar) return;
+    const sorted = [...TEAS].sort((a, b) => hexToLuminance(b.liquorColor) - hexToLuminance(a.liquorColor));
+    els.liquorSpectrumBar.innerHTML = sorted
+      .map(
+        (tea) => `
+        <button
+          type="button"
+          class="spectrum-swatch"
+          style="background:${tea.liquorColor};"
+          data-spectrum-id="${escapeHtml(tea.id)}"
+          data-spectrum-label="${escapeHtml(tea.name)} · ${escapeHtml(tea.liquorName)}（${escapeHtml(tea.category)}）"
+          title="${escapeHtml(tea.name)} · ${escapeHtml(tea.liquorName)}"
+          aria-label="查看 ${escapeHtml(tea.name)}，汤色${escapeHtml(tea.liquorName)}"
+        ></button>
+      `
+      )
+      .join('');
+  }
+
+  function renderRecentStrip() {
+    if (!els.recentStrip || !Storage) return;
+    const recentTeas = Storage.getRecentIds()
+      .map((id) => TEAS.find((t) => t.id === id))
+      .filter(Boolean);
+    els.recentStrip.hidden = recentTeas.length === 0;
+    if (recentTeas.length === 0) return;
+
+    els.recentChips.innerHTML = recentTeas
+      .map(
+        (t) => `
+        <button type="button" class="picker-chip" data-recent-open="${escapeHtml(t.id)}">
+          <span class="mini-dot" style="background:${t.liquorColor}"></span>
+          <span>${escapeHtml(t.name)}</span>
+        </button>
+      `
+      )
+      .join('');
+  }
+
   function syncStatsAndBadges() {
     const totalPairings = TEAS.reduce((acc, t) => acc + t.pairings.length, 0);
+    const totalRegions = uniqueValues((t) => t.region).length;
     els.statTotalTeas.textContent = `${TEAS.length} 款`;
+    if (els.statTotalRegions) els.statTotalRegions.textContent = `${totalRegions} 大产区`;
     if (els.statTotalPairings) els.statTotalPairings.textContent = `${totalPairings} 组`;
 
     const allUser = Storage ? Storage.getAll() : { favorites: [], tasted: [], notes: {} };
@@ -238,6 +414,10 @@
     if (els.myListCountBadge) {
       els.myListCountBadge.textContent = String(savedTotal);
       els.myListCountBadge.hidden = savedTotal === 0;
+    }
+    if (els.mobileMyListBadge) {
+      els.mobileMyListBadge.textContent = String(savedTotal);
+      els.mobileMyListBadge.hidden = savedTotal === 0;
     }
   }
 
@@ -303,43 +483,17 @@
       if (state.quickFilters.has('favorites') && Storage && !Storage.isFavorite(tea.id)) return false;
 
       if (q) {
-        const haystack = [
-          tea.name,
-          tea.enName,
-          tea.category,
-          tea.region,
-          tea.origin,
-          tea.appearance,
-          tea.aroma,
-          tea.tasteDesc,
-          tea.tasteProfile.join(' '),
-          tea.teaware,
-          tea.brewMethod,
-          tea.coldBrew || '',
-          tea.story || '',
-          tea.drinkingAdvice,
-          tea.caffeine === '无' ? '无咖啡因' : '',
-          tea.pairings
-            .map((p) => `${p.name} ${p.type} ${p.flavorTag} ${p.principle} ${p.reason}`)
-            .join(' ')
-        ]
-          .join(' ')
-          .toLowerCase();
+        const haystack = SEARCH_INDEX.get(tea.id) || '';
         if (!haystack.includes(q)) return false;
       }
 
       return true;
     });
 
-    if (state.sort === 'temp-asc') {
-      filtered.sort((a, b) => a.tempValue - b.tempValue);
-    } else if (state.sort === 'temp-desc') {
-      filtered.sort((a, b) => b.tempValue - a.tempValue);
-    } else if (state.sort === 'infusions-desc') {
-      filtered.sort((a, b) => (b.infusions || 1) - (a.infusions || 1));
-    } else if (state.sort === 'name') {
-      filtered.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
-    }
+    if (state.sort === 'temp-asc') filtered.sort((a, b) => a.tempValue - b.tempValue);
+    else if (state.sort === 'temp-desc') filtered.sort((a, b) => b.tempValue - a.tempValue);
+    else if (state.sort === 'infusions-desc') filtered.sort((a, b) => (b.infusions || 1) - (a.infusions || 1));
+    else if (state.sort === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
 
     return filtered;
   }
@@ -364,6 +518,24 @@
 
     const currentCat = CATEGORIES.find((c) => c.id === state.category) || CATEGORIES[0];
     els.categoryDescHint.textContent = `${currentCat.label}（${currentCat.en}）：${currentCat.desc}`;
+  }
+
+  function renderRegionBar() {
+    if (!els.regionFilterBar) return;
+    const regions = uniqueValues((t) => t.region);
+    const items = ['all', ...regions];
+    els.regionFilterBar.innerHTML = items
+      .map((reg) => {
+        const count = reg === 'all' ? TEAS.length : TEAS.filter((t) => t.region === reg).length;
+        const active = state.region === reg ? 'is-active' : '';
+        return `
+          <button type="button" class="region-pill ${active}" data-region-pill="${escapeHtml(reg)}" aria-pressed="${state.region === reg}">
+            <span>${reg === 'all' ? '全部产区' : escapeHtml(reg)}</span>
+            <span class="pill-count">${count}</span>
+          </button>
+        `;
+      })
+      .join('');
   }
 
   const QUICK_LABELS = {
@@ -411,7 +583,6 @@
     els.activeFilterCount.hidden = selectFilterCount === 0;
     els.resetFiltersBtn.hidden = chips.length === 0;
 
-    // 同步快捷胶囊高亮
     els.quickFilterRow.querySelectorAll('[data-quick]').forEach((btn) => {
       btn.classList.toggle('is-active', state.quickFilters.has(btn.dataset.quick));
     });
@@ -437,7 +608,7 @@
             </div>
             <h3 class="tea-title" style="font-size:17px;">${escapeHtml(tea.name)} <span style="font-size:12px;font-weight:400;color:var(--ink-muted);">${escapeHtml(tea.enName)}</span></h3>
             <div class="taste-tags" style="margin:6px 0 0;">
-              ${tea.tasteProfile.map((t) => `<span class="taste-tag">${escapeHtml(t)}</span>`).join('')}
+              ${tea.tasteProfile.map((t) => `<button type="button" class="taste-tag taste-tag-btn" data-filter-taste="${escapeHtml(t)}" title="按「${escapeHtml(t)}」风味筛选">${escapeHtml(t)}</button>`).join('')}
               <span class="taste-tag">${escapeHtml(tea.waterTemp)} · ${escapeHtml(tea.steepTime)}</span>
             </div>
           </div>
@@ -486,7 +657,7 @@
         <p class="tea-aroma-preview">${escapeHtml(tea.aroma)} ${escapeHtml(tea.tasteDesc)}</p>
 
         <div class="taste-tags">
-          ${tea.tasteProfile.map((t) => `<span class="taste-tag">${escapeHtml(t)}</span>`).join('')}
+          ${tea.tasteProfile.map((t) => `<button type="button" class="taste-tag taste-tag-btn" data-filter-taste="${escapeHtml(t)}" title="按「${escapeHtml(t)}」风味筛选">${escapeHtml(t)}</button>`).join('')}
           ${tea.caffeine === '无' ? '<span class="taste-tag">无咖啡因</span>' : ''}
           ${tea.coldBrew && tea.coldBrew.startsWith('极佳') ? '<span class="taste-tag taste-tag-cold">🧊 冷泡极佳</span>' : ''}
         </div>
@@ -518,9 +689,18 @@
           <p class="pairing-reason-clamp">${escapeHtml(primaryPairing.reason)}</p>
         </div>
 
-        <div class="tea-card-actions">
+        <div class="tea-card-actions has-timer-action">
           <button type="button" class="card-btn card-btn-detail" data-action="detail" data-id="${escapeHtml(tea.id)}">
-            冲泡计时与详情
+            详情与搭配
+          </button>
+          <button
+            type="button"
+            class="card-btn card-btn-timer"
+            data-action="timer"
+            data-id="${escapeHtml(tea.id)}"
+            title="直达冲泡计时器"
+          >
+            ⏱ 计时
           </button>
           <button
             type="button"
@@ -529,7 +709,7 @@
             data-id="${escapeHtml(tea.id)}"
             aria-pressed="${isCompared}"
           >
-            ${isCompared ? '✓ 已在对比' : '+ 加入对比'}
+            ${isCompared ? '✓ 已对比' : '+ 对比'}
           </button>
         </div>
       </article>
@@ -540,6 +720,7 @@
     const teas = getFilteredTeas();
     els.resultCount.textContent = String(teas.length);
     renderActiveFilterChips();
+    renderRecentStrip();
 
     const isList = state.viewMode === 'list';
     els.teaGrid.classList.toggle('is-list-view', isList);
@@ -609,6 +790,7 @@
       if (state.pastrySweetness !== 'all' && p.sweetness !== state.pastrySweetness) return false;
       if (state.pastryTexture !== 'all' && p.texture !== state.pastryTexture) return false;
       if (state.pastryTemp !== 'all' && p.temp !== state.pastryTemp) return false;
+      if (state.pastryPrinciple && !String(p.principle || '').includes(state.pastryPrinciple)) return false;
       if (q) {
         const hay = [
           p.name,
@@ -625,11 +807,18 @@
       return true;
     });
 
+    if (els.pastryPrincipleRow) {
+      els.pastryPrincipleRow.querySelectorAll('[data-pastry-principle]').forEach((btn) => {
+        btn.classList.toggle('is-active', state.pastryPrinciple === btn.dataset.pastryPrinciple);
+      });
+    }
+
     const hasFilters =
       state.pastryCategory !== 'all' ||
       state.pastrySweetness !== 'all' ||
       state.pastryTexture !== 'all' ||
       state.pastryTemp !== 'all' ||
+      Boolean(state.pastryPrinciple) ||
       Boolean(q);
 
     els.pastryResultCount.textContent = String(list.length);
@@ -663,7 +852,19 @@
           </div>
           <p class="pastry-reason">${escapeHtml(p.reason)}</p>
           <div class="pastry-paired-teas">
-            <span class="pastry-paired-label">最契合这口点心的茶（点击直达冲泡详情）：</span>
+            <div class="pastry-paired-head">
+              <span class="pastry-paired-label">最契合这口点心的茶：</span>
+              ${
+                p.teas.length >= 2
+                  ? `<button type="button" class="pastry-compare-btn" data-pastry-compare="${escapeHtml(
+                      p.teas
+                        .slice(0, MAX_COMPARE)
+                        .map((x) => x.tea.id)
+                        .join(',')
+                    )}">对比这 ${Math.min(p.teas.length, MAX_COMPARE)} 款茶 →</button>`
+                  : ''
+              }
+            </div>
             <div class="pastry-tea-chips">
               ${p.teas
                 .map(
@@ -687,6 +888,10 @@
   function renderCompareDock() {
     const count = state.compareIds.length;
     els.compareCountBadge.textContent = String(count);
+    if (els.mobileCompareBadge) {
+      els.mobileCompareBadge.textContent = String(count);
+      els.mobileCompareBadge.hidden = count === 0;
+    }
     els.dockCount.textContent = String(count);
 
     const shouldShow = (state.view === 'gallery' || state.view === 'my-list') && count > 0;
@@ -905,24 +1110,37 @@
 
   /* ===================== 我的茶单手账 ===================== */
   function renderMyListView() {
-    const user = Storage ? Storage.getAll() : { favorites: [], tasted: [], notes: {} };
+    const user = Storage
+      ? Storage.getAll()
+      : { favorites: [], tasted: [], notes: {}, quizBestScore: 0 };
     const tastedCount = user.tasted.length;
     const pct = Math.round((tastedCount / Math.max(1, TEAS.length)) * 100);
-    const coveredCategories = new Set(
-      TEAS.filter((t) => user.tasted.includes(t.id)).map((t) => t.category)
-    ).size;
+    const rank = Storage
+      ? Storage.getRankInfo(TEAS.length)
+      : { title: '初入茶门', icon: '🌱', nextHint: '' };
+
+    const catPills = CATEGORIES.filter((c) => c.id !== 'all')
+      .map((cat) => {
+        const total = TEAS.filter((t) => t.category === cat.id).length;
+        const done = TEAS.filter((t) => t.category === cat.id && user.tasted.includes(t.id)).length;
+        return `<div class="journal-cat-pill"><span>${escapeHtml(cat.label)}</span><strong>${done}/${total}</strong></div>`;
+      })
+      .join('');
 
     els.journalStatsCard.innerHTML = `
       <div class="journal-progress-top">
         <div>
+          <span class="sommelier-match" style="margin-right:8px;">${rank.icon} ${rank.title}</span>
           <strong style="font-family:var(--font-serif);font-size:18px;">全球茶文化品鉴进度</strong>
-          <span style="margin-left:10px;font-size:13px;color:var(--ink-secondary);">已覆盖 ${coveredCategories} / 8 大茶类 · 收藏 ${user.favorites.length} 款 · 笔记 ${Object.keys(user.notes).length} 篇</span>
+          <span style="margin-left:10px;font-size:13px;color:var(--ink-secondary);">收藏 ${user.favorites.length} 款 · 笔记 ${Object.keys(user.notes).length} 篇 · 识香最高 ${user.quizBestScore || 0}/5</span>
         </div>
         <strong style="color:var(--brand);font-size:16px;">${tastedCount} / ${TEAS.length} 款（${pct}%）</strong>
       </div>
       <div class="journal-progress-bar">
         <div class="journal-progress-fill" style="width:${pct}%"></div>
       </div>
+      <div style="font-size:12.5px;color:var(--ink-muted);">${escapeHtml(rank.nextHint)}</div>
+      <div class="journal-cat-grid">${catPills}</div>
     `;
 
     els.journalSubtabs.querySelectorAll('[data-journal-tab]').forEach((btn) => {
@@ -930,13 +1148,9 @@
     });
 
     let list = [];
-    if (state.journalTab === 'favorites') {
-      list = TEAS.filter((t) => user.favorites.includes(t.id));
-    } else if (state.journalTab === 'tasted') {
-      list = TEAS.filter((t) => user.tasted.includes(t.id));
-    } else {
-      list = TEAS.filter((t) => Boolean(user.notes[t.id]));
-    }
+    if (state.journalTab === 'favorites') list = TEAS.filter((t) => user.favorites.includes(t.id));
+    else if (state.journalTab === 'tasted') list = TEAS.filter((t) => user.tasted.includes(t.id));
+    else list = TEAS.filter((t) => Boolean(user.notes[t.id]));
 
     if (list.length === 0) {
       const emptyTips = {
@@ -1000,26 +1214,10 @@
 
   function renderSommelierModal() {
     const questions = [
-      {
-        key: 'time',
-        title: '1. 现在是哪个饮茶时段？',
-        options: ['晨起提神', '午后小憩', '餐后解腻', '晚间安神']
-      },
-      {
-        key: 'caffeine',
-        title: '2. 咖啡因接受度？',
-        options: ['不限', '无咖啡因', '温和低因', '提神浓郁']
-      },
-      {
-        key: 'flavor',
-        title: '3. 此刻想喝什么风格？',
-        options: ['清鲜花果', '甘甜温润', '焙火醇厚', '香料薄荷']
-      },
-      {
-        key: 'method',
-        title: '4. 偏好的冲泡方式？',
-        options: ['不限', '简单杯泡', '功夫慢品', '暖意煮茶', '冰爽冷泡']
-      }
+      { key: 'time', title: '1. 现在是哪个饮茶时段？', options: ['晨起提神', '午后小憩', '餐后解腻', '晚间安神'] },
+      { key: 'caffeine', title: '2. 咖啡因接受度？', options: ['不限', '无咖啡因', '温和低因', '提神浓郁'] },
+      { key: 'flavor', title: '3. 此刻想喝什么风格？', options: ['清鲜花果', '甘甜温润', '焙火醇厚', '香料薄荷'] },
+      { key: 'method', title: '4. 偏好的冲泡方式？', options: ['不限', '简单杯泡', '功夫慢品', '暖意煮茶', '冰爽冷泡'] }
     ];
 
     const top3 = TEAS.map((tea) => ({ tea, score: scoreTeaForSommelier(tea) }))
@@ -1027,7 +1225,7 @@
       .slice(0, 3);
 
     els.sommelierModalBody.innerHTML = `
-      <p class="sommelier-intro">选择你当下的饮茶心境，系统将实时从 40 款全球名茶中匹配最契合的 3 盏茶席与对应茶点。</p>
+      <p class="sommelier-intro">选择你当下的饮茶心境，系统将实时从 ${TEAS.length} 款全球名茶中匹配最契合的 3 盏茶席与对应茶点。</p>
       ${questions
         .map(
           (q) => `
@@ -1037,12 +1235,7 @@
               ${q.options
                 .map(
                   (opt) => `
-                  <button
-                    type="button"
-                    class="sommelier-opt ${state.sommelier[q.key] === opt ? 'is-selected' : ''}"
-                    data-som-key="${q.key}"
-                    data-som-val="${opt}"
-                  >${opt}</button>
+                  <button type="button" class="sommelier-opt ${state.sommelier[q.key] === opt ? 'is-selected' : ''}" data-som-key="${q.key}" data-som-val="${opt}">${opt}</button>
                 `
                 )
                 .join('')}
@@ -1085,23 +1278,235 @@
     `;
   }
 
+  function syncBodyModalLock() {
+    const anyOpen =
+      !els.detailModal.hidden ||
+      !els.sommelierModal.hidden ||
+      !els.teaTableModal.hidden ||
+      !els.quizModal.hidden ||
+      !els.cmdPaletteModal.hidden;
+    document.body.classList.toggle('modal-open', anyOpen);
+  }
+
+  function closeAllModals(updateHash = false) {
+    if (state.activeDetailId || !els.detailModal.hidden) {
+      closeDetail(updateHash, false);
+    }
+    if (!els.sommelierModal.hidden) els.sommelierModal.hidden = true;
+    if (!els.teaTableModal.hidden) els.teaTableModal.hidden = true;
+    if (!els.quizModal.hidden) els.quizModal.hidden = true;
+    if (!els.cmdPaletteModal.hidden) els.cmdPaletteModal.hidden = true;
+    syncBodyModalLock();
+  }
+
   function openSommelier() {
     renderSommelierModal();
     els.sommelierModal.hidden = false;
-    document.body.classList.add('modal-open');
+    syncBodyModalLock();
   }
-
   function closeSommelier() {
     els.sommelierModal.hidden = true;
-    if (!state.activeDetailId) document.body.classList.remove('modal-open');
+    syncBodyModalLock();
   }
 
-  /* ===================== 详情弹窗（含五维雷达、计时器与品茗笔记） ===================== */
-  function openDetail(teaId, updateHash = true) {
-    const tea = TEAS.find((t) => t.id === teaId);
+  /* ===================== 定制茶席 & 识香测验 ===================== */
+  function openTeaTable() {
+    els.teaTableModalBody.innerHTML = TeaTable.renderBuilderHtml(TEAS);
+    els.teaTableModal.hidden = false;
+    syncBodyModalLock();
+  }
+  function closeTeaTable() {
+    els.teaTableModal.hidden = true;
+    syncBodyModalLock();
+  }
+
+  function openQuiz() {
+    TeaTable.startQuiz(TEAS);
+    els.quizModalBody.innerHTML = TeaTable.renderQuizHtml();
+    els.quizModal.hidden = false;
+    syncBodyModalLock();
+  }
+  function closeQuiz() {
+    els.quizModal.hidden = true;
+    syncBodyModalLock();
+  }
+
+  /* ===================== 全局命令面板 (⌘K / Ctrl+K) ===================== */
+  function renderCmdResults(query) {
+    const q = String(query || '').trim().toLowerCase();
+    const items = [];
+
+    // 快捷动作
+    const actions = [
+      { type: 'action', id: 'sommelier', title: '✨ 打开今日智能荐茶向导', sub: '4 步匹配最适合此刻的 3 款茶' },
+      { type: 'action', id: 'tea-table', title: '🫖 打开定制茶席方案生成器', sub: '按场景与人数自动生成主副茶与点心单' },
+      { type: 'action', id: 'quiz', title: '🎯 开始茶道识香小测验', sub: '5 题随机挑战解锁茶艺进阶徽章' },
+      { type: 'action', id: 'theme', title: '🎨 切换茶室视觉主题', sub: '清晨青瓷 / 宣纸暖茶 / 夜读乌龙' }
+    ].filter((a) => !q || a.title.toLowerCase().includes(q) || a.sub.toLowerCase().includes(q));
+
+    const matchedTeas = TEAS.filter((t) => {
+      if (!q) return false;
+      return `${t.name} ${t.enName} ${t.category} ${t.region} ${t.origin} ${t.aroma} ${t.tasteProfile.join(' ')}`
+        .toLowerCase()
+        .includes(q);
+    }).slice(0, 7);
+
+    const matchedPastries = PASTRY_CATALOG.filter((p) => {
+      if (!q) return false;
+      return `${p.name} ${p.type} ${p.flavorTag} ${p.principle}`.toLowerCase().includes(q);
+    }).slice(0, 5);
+
+    const matchedRegions = uniqueValues((t) => t.region)
+      .filter((reg) => q && reg.toLowerCase().includes(q))
+      .slice(0, 4);
+
+    const matchedQuick = Object.entries(QUICK_LABELS)
+      .filter(([, label]) => q && label.toLowerCase().includes(q))
+      .slice(0, 3);
+
+    const htmlParts = [];
+    if (matchedTeas.length > 0) {
+      htmlParts.push('<div class="cmd-group-title">匹配茶品</div>');
+      matchedTeas.forEach((t) => {
+        const idx = items.length;
+        items.push({ type: 'tea', id: t.id });
+        htmlParts.push(`
+          <button type="button" class="cmd-item ${idx === state.cmdActiveIdx ? 'is-active' : ''}" data-cmd-idx="${idx}">
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <span class="mini-dot" style="background:${t.liquorColor}"></span>
+              <strong>${escapeHtml(t.name)}</strong>
+              <span class="cmd-item-sub">${escapeHtml(t.category)} · ${escapeHtml(t.region)}</span>
+            </span>
+            <span class="cmd-item-sub">${escapeHtml(t.waterTemp)}</span>
+          </button>
+        `);
+      });
+    }
+
+    if (matchedPastries.length > 0) {
+      htmlParts.push('<div class="cmd-group-title">匹配茶点（点击进入茶点图鉴）</div>');
+      matchedPastries.forEach((p) => {
+        const idx = items.length;
+        items.push({ type: 'pastry', name: p.name });
+        htmlParts.push(`
+          <button type="button" class="cmd-item ${idx === state.cmdActiveIdx ? 'is-active' : ''}" data-cmd-idx="${idx}">
+            <span><strong>${escapeHtml(p.name)}</strong> <span class="cmd-item-sub">${escapeHtml(p.type)}</span></span>
+            <span class="cmd-item-sub">配 ${escapeHtml(p.teas[0].tea.name)}</span>
+          </button>
+        `);
+      });
+    }
+
+    if (matchedRegions.length > 0) {
+      htmlParts.push('<div class="cmd-group-title">产区直达</div>');
+      matchedRegions.forEach((reg) => {
+        const idx = items.length;
+        const count = TEAS.filter((t) => t.region === reg).length;
+        items.push({ type: 'region', region: reg });
+        htmlParts.push(`
+          <button type="button" class="cmd-item ${idx === state.cmdActiveIdx ? 'is-active' : ''}" data-cmd-idx="${idx}">
+            <span>🌍 <strong>${escapeHtml(reg)}</strong> 产区茶品</span>
+            <span class="cmd-item-sub">共 ${count} 款</span>
+          </button>
+        `);
+      });
+    }
+
+    if (matchedQuick.length > 0) {
+      htmlParts.push('<div class="cmd-group-title">快捷筛选</div>');
+      matchedQuick.forEach(([key, label]) => {
+        const idx = items.length;
+        items.push({ type: 'quick', key, label });
+        htmlParts.push(`
+          <button type="button" class="cmd-item ${idx === state.cmdActiveIdx ? 'is-active' : ''}" data-cmd-idx="${idx}">
+            <span>⚡ 开启「<strong>${escapeHtml(label)}</strong>」筛选</span>
+            <span class="cmd-item-sub">茶叶图鉴</span>
+          </button>
+        `);
+      });
+    }
+
+    if (actions.length > 0) {
+      htmlParts.push('<div class="cmd-group-title">快捷功能</div>');
+      actions.forEach((a) => {
+        const idx = items.length;
+        items.push(a);
+        htmlParts.push(`
+          <button type="button" class="cmd-item ${idx === state.cmdActiveIdx ? 'is-active' : ''}" data-cmd-idx="${idx}">
+            <span>${a.title}</span>
+            <span class="cmd-item-sub">${a.sub}</span>
+          </button>
+        `);
+      });
+    }
+
+    if (items.length === 0) {
+      htmlParts.push('<div style="padding:20px;text-align:center;color:var(--ink-muted);font-size:13.5px;">未找到相关茶品、茶点或功能</div>');
+    }
+
+    state.cmdItems = items;
+    if (state.cmdActiveIdx >= items.length) state.cmdActiveIdx = 0;
+    els.cmdResults.innerHTML = htmlParts.join('');
+  }
+
+  function executeCmdItem(item) {
+    if (!item) return;
+    closeCmdPalette();
+    if (item.type === 'tea') {
+      openDetail(item.id);
+    } else if (item.type === 'pastry') {
+      state.pastrySearch = item.name;
+      els.pastrySearchInput.value = item.name;
+      switchView('pastry');
+    } else if (item.type === 'region') {
+      state.region = item.region;
+      els.filterRegion.value = item.region;
+      renderRegionBar();
+      switchView('gallery');
+      showToast(`🌍 已筛选「${item.region}」产区茶品`);
+    } else if (item.type === 'quick') {
+      state.quickFilters.add(item.key);
+      switchView('gallery');
+      showToast(`⚡ 已开启「${item.label}」快捷筛选`);
+    } else if (item.type === 'action') {
+      if (item.id === 'sommelier') openSommelier();
+      else if (item.id === 'tea-table') openTeaTable();
+      else if (item.id === 'quiz') openQuiz();
+      else if (item.id === 'theme') cycleTheme();
+    }
+  }
+
+  function openCmdPalette() {
+    state.cmdActiveIdx = 0;
+    els.cmdInput.value = '';
+    renderCmdResults('');
+    els.cmdPaletteModal.hidden = false;
+    syncBodyModalLock();
+    setTimeout(() => els.cmdInput.focus(), 20);
+  }
+
+  function closeCmdPalette() {
+    els.cmdPaletteModal.hidden = true;
+    syncBodyModalLock();
+  }
+
+  /* ===================== 详情弹窗 ===================== */
+  let lastFocusedEl = null;
+
+  function openDetail(teaId, historyMode = 'push', scrollTargetId = '') {
+    const tea = getTeaById(teaId);
     if (!tea) return;
 
+    const wasClosed = els.detailModal.hidden;
+    if (wasClosed) {
+      lastFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
     state.activeDetailId = teaId;
+    if (Storage) {
+      Storage.pushRecent(teaId);
+      renderRecentStrip();
+    }
+
     const isCompared = state.compareIds.includes(tea.id);
     const isFav = Storage ? Storage.isFavorite(tea.id) : false;
     const isTasted = Storage ? Storage.isTasted(tea.id) : false;
@@ -1151,9 +1556,17 @@
         </div>
       </div>
 
+      <nav class="detail-jump-bar" aria-label="详情章节快捷跳转">
+        <button type="button" class="detail-jump-pill" data-detail-jump="detailSecFlavor">风味图谱</button>
+        <button type="button" class="detail-jump-pill" data-detail-jump="detailSecBrew">冲泡计时</button>
+        <button type="button" class="detail-jump-pill" data-detail-jump="detailSecPairings">推荐茶点 (${tea.pairings.length})</button>
+        <button type="button" class="detail-jump-pill" data-detail-jump="detailSecNotes">品茗手账</button>
+        <button type="button" class="detail-jump-pill" data-detail-jump="detailSecRelated">相似探索</button>
+      </nav>
+
       ${tea.story ? `<blockquote class="story-quote"><strong>风土小记：</strong>${escapeHtml(tea.story)}</blockquote>` : ''}
 
-      <section class="detail-section">
+      <section class="detail-section" id="detailSecFlavor">
         <h3 class="detail-section-title">外形与五维风味图谱</h3>
         <div class="sensory-grid">
           <div class="sensory-card">
@@ -1172,7 +1585,7 @@
         ${Charts.renderSingleRadar(tea)}
       </section>
 
-      <section class="detail-section">
+      <section class="detail-section" id="detailSecBrew">
         <h3 class="detail-section-title">冲泡与煮法指南</h3>
         <div class="brew-params-grid">
           <div class="brew-param">
@@ -1201,6 +1614,7 @@
           </div>
         </div>
 
+        ${TeaTable.renderBrewCalcWidget(tea, 150)}
         ${Timer.renderWidget(tea)}
 
         ${tea.coldBrew ? `<div class="cold-brew-box"><strong>🧊 冷泡参考：</strong>${escapeHtml(tea.coldBrew)}</div>` : ''}
@@ -1224,7 +1638,7 @@
         <div class="advice-box">${escapeHtml(tea.drinkingAdvice)}</div>
       </section>
 
-      <section class="detail-section">
+      <section class="detail-section" id="detailSecPairings">
         <h3 class="detail-section-title">推荐茶点与搭配理由（${tea.pairings.length} 组灵感）</h3>
         <div class="pairing-cards-list">
           ${tea.pairings
@@ -1243,6 +1657,7 @@
                   ${p.temp ? `<span class="pairing-tag">${escapeHtml(p.temp)}</span>` : ''}
                 </div>
                 <p class="pairing-detail-reason">${escapeHtml(p.reason)}</p>
+                <button type="button" class="pairing-jump-btn" data-jump-pastry="${escapeHtml(p.name)}">在茶点图鉴中查看 →</button>
               </div>
             `
             )
@@ -1250,7 +1665,7 @@
         </div>
       </section>
 
-      <section class="detail-section">
+      <section class="detail-section" id="detailSecNotes">
         <h3 class="detail-section-title">我的品茗手账</h3>
         <div class="personal-note-box">
           <div class="note-rating-row">
@@ -1276,7 +1691,7 @@
         </div>
       </section>
 
-      <section class="detail-section" style="margin-bottom:0;">
+      <section class="detail-section" id="detailSecRelated" style="margin-bottom:0;">
         <h3 class="detail-section-title">相似风味延伸探索</h3>
         <div class="related-list">
           ${related
@@ -1295,31 +1710,59 @@
     `;
 
     els.detailModal.hidden = false;
-    document.body.classList.add('modal-open');
+    if (els.detailDialog) {
+      els.detailDialog.style.transform = '';
+      els.detailDialog.style.transition = '';
+    }
+    syncBodyModalLock();
     els.detailModalBody.scrollTop = 0;
 
     Timer.bindTea(tea);
 
-    if (updateHash) {
-      history.replaceState(null, '', `#tea=${encodeURIComponent(teaId)}`);
+    if (scrollTargetId) {
+      requestAnimationFrame(() => {
+        const targetEl = document.getElementById(scrollTargetId);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
+
+    if (historyMode) {
+      const targetHash = `#tea=${encodeURIComponent(teaId)}`;
+      if (historyMode === 'push' && wasClosed) {
+        history.pushState({ view: state.view, teaId }, '', targetHash);
+      } else {
+        history.replaceState({ view: state.view, teaId }, '', targetHash);
+      }
     }
   }
 
-  function closeDetail(updateHash = true) {
+  function closeDetail(updateHash = true, returnHome = false) {
     state.activeDetailId = null;
     els.detailModal.hidden = true;
-    if (els.sommelierModal.hidden) document.body.classList.remove('modal-open');
+    if (els.detailDialog) {
+      els.detailDialog.style.transform = '';
+      els.detailDialog.style.transition = '';
+    }
+    syncBodyModalLock();
     Timer.refreshVisibility();
+
+    if (returnHome) {
+      switchView('gallery', updateHash);
+      return;
+    }
+
     if (updateHash) {
-      const viewHash =
-        state.view === 'compare'
-          ? '#compare'
-          : state.view === 'pastry'
-          ? '#pastry'
-          : state.view === 'my-list'
-          ? '#my-list'
-          : '#gallery';
-      history.replaceState(null, '', viewHash);
+      history.replaceState({ view: state.view }, '', `#${state.view}`);
+    }
+    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+      try {
+        lastFocusedEl.focus({ preventScroll: true });
+      } catch {
+        // ignore
+      }
+      lastFocusedEl = null;
     }
   }
 
@@ -1329,7 +1772,7 @@
     const pool = list.length > 0 ? list : TEAS;
     const idx = pool.findIndex((t) => t.id === state.activeDetailId);
     const nextIdx = idx === -1 ? 0 : (idx + delta + pool.length) % pool.length;
-    openDetail(pool[nextIdx].id);
+    openDetail(pool[nextIdx].id, 'replace');
   }
 
   function toggleCompare(teaId) {
@@ -1402,11 +1845,20 @@
   }
 
   function switchView(targetView, updateHash = true) {
+    closeAllModals(false);
     state.view = targetView;
     els.navGallery.classList.toggle('is-active', targetView === 'gallery');
     els.navPastry.classList.toggle('is-active', targetView === 'pastry');
     els.navCompare.classList.toggle('is-active', targetView === 'compare');
     els.navMyList.classList.toggle('is-active', targetView === 'my-list');
+
+    if (els.mobileTabBar) {
+      els.mobileTabBar.querySelectorAll('[data-mobile-view]').forEach((btn) => {
+        const active = btn.dataset.mobileView === targetView;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+    }
 
     els.heroSection.hidden = targetView !== 'gallery';
     els.galleryView.hidden = targetView !== 'gallery';
@@ -1421,8 +1873,8 @@
 
     renderCompareDock();
 
-    if (updateHash && !state.activeDetailId) {
-      history.replaceState(null, '', `#${targetView}`);
+    if (updateHash) {
+      history.replaceState({ view: targetView }, '', `#${targetView}`);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1448,25 +1900,36 @@
     els.sortSelect.value = 'default';
 
     renderCategories();
+    renderRegionBar();
     renderGallery();
   }
 
   function bindEvents() {
-    // 主视图导航
+    // 顶部导航 & 工具
     els.navGallery.addEventListener('click', () => switchView('gallery'));
     els.navPastry.addEventListener('click', () => switchView('pastry'));
     els.navCompare.addEventListener('click', () => switchView('compare'));
     els.navMyList.addEventListener('click', () => switchView('my-list'));
+    if (els.mobileTabBar) {
+      els.mobileTabBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-mobile-view]');
+        if (btn) switchView(btn.dataset.mobileView);
+      });
+    }
     els.brandLink.addEventListener('click', (e) => {
       e.preventDefault();
       switchView('gallery');
     });
+    els.openCmdBtn.addEventListener('click', openCmdPalette);
+    els.themeToggleBtn.addEventListener('click', cycleTheme);
 
-    // Hero 快捷入口
+    // Hero 入口
     els.heroExploreBtn.addEventListener('click', () => {
       document.getElementById('categoryBar').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     els.heroSommelierBtn.addEventListener('click', openSommelier);
+    els.heroTeaTableBtn.addEventListener('click', openTeaTable);
+    els.heroQuizBtn.addEventListener('click', openQuiz);
     els.heroRandomBtn.addEventListener('click', () => {
       const pick = TEAS[Math.floor(Math.random() * TEAS.length)];
       if (pick) {
@@ -1475,9 +1938,34 @@
       }
     });
 
+    // 茶汤光谱墙交互
+    els.liquorSpectrumBar.addEventListener('mouseover', (e) => {
+      const btn = e.target.closest('[data-spectrum-label]');
+      if (btn) els.spectrumHoverLabel.textContent = btn.dataset.spectrumLabel;
+    });
+    els.liquorSpectrumBar.addEventListener('mouseleave', () => {
+      els.spectrumHoverLabel.textContent = '悬停预览汤色，点击直达对应茶品档案';
+    });
+    els.liquorSpectrumBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-spectrum-id]');
+      if (btn) openDetail(btn.dataset.spectrumId);
+    });
+    els.toggleSpectrumBtn.addEventListener('click', () => {
+      state.spectrumCollapsed = !state.spectrumCollapsed;
+      els.liquorSpectrumBar.hidden = state.spectrumCollapsed;
+      els.toggleSpectrumBtn.textContent = state.spectrumCollapsed ? '展开' : '收起';
+    });
+
+    // 最近浏览点击
+    els.recentChips.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-recent-open]');
+      if (btn) openDetail(btn.dataset.recentOpen);
+    });
+
     els.backToGalleryBtn.addEventListener('click', () => switchView('gallery'));
     els.pastryToGalleryBtn.addEventListener('click', () => switchView('gallery'));
-    els.myListToGalleryBtn.addEventListener('click', () => switchView('gallery'));
+    els.pastryTeaTableBtn.addEventListener('click', openTeaTable);
+    els.myListQuizBtn.addEventListener('click', openQuiz);
 
     // 分类点击
     els.categoryBar.addEventListener('click', (e) => {
@@ -1488,11 +1976,24 @@
       renderGallery();
     });
 
-    // 搜索框
+    // 世界产区一键直达条
+    if (els.regionFilterBar) {
+      els.regionFilterBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-region-pill]');
+        if (!btn) return;
+        state.region = btn.dataset.regionPill;
+        els.filterRegion.value = state.region;
+        renderRegionBar();
+        renderGallery();
+      });
+    }
+
+    // 搜索框（120ms 防抖优化，避免高频输入卡顿）
+    const debouncedRenderGallery = debounce(renderGallery, 120);
     els.searchInput.addEventListener('input', (e) => {
       state.search = e.target.value;
       els.searchClearBtn.hidden = !state.search;
-      renderGallery();
+      debouncedRenderGallery();
     });
     els.searchClearBtn.addEventListener('click', () => {
       state.search = '';
@@ -1529,61 +2030,26 @@
     });
 
     // 多条件筛选
-    els.filterRegion.addEventListener('change', (e) => {
-      state.region = e.target.value;
-      renderGallery();
-    });
-    els.filterTaste.addEventListener('change', (e) => {
-      state.taste = e.target.value;
-      renderGallery();
-    });
-    els.filterBrewMethod.addEventListener('change', (e) => {
-      state.brewMethod = e.target.value;
-      renderGallery();
-    });
-    els.filterPastryType.addEventListener('change', (e) => {
-      state.pastryType = e.target.value;
-      renderGallery();
-    });
-    els.filterCaffeine.addEventListener('change', (e) => {
-      state.caffeine = e.target.value;
-      renderGallery();
-    });
-    els.sortSelect.addEventListener('change', (e) => {
-      state.sort = e.target.value;
-      renderGallery();
-    });
+    els.filterRegion.addEventListener('change', (e) => { state.region = e.target.value; renderRegionBar(); renderGallery(); });
+    els.filterTaste.addEventListener('change', (e) => { state.taste = e.target.value; renderGallery(); });
+    els.filterBrewMethod.addEventListener('change', (e) => { state.brewMethod = e.target.value; renderGallery(); });
+    els.filterPastryType.addEventListener('change', (e) => { state.pastryType = e.target.value; renderGallery(); });
+    els.filterCaffeine.addEventListener('change', (e) => { state.caffeine = e.target.value; renderGallery(); });
+    els.sortSelect.addEventListener('change', (e) => { state.sort = e.target.value; renderGallery(); });
 
     // 移除单个已激活筛选标签
     els.activeFilterChips.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-clear-key]');
       if (!btn) return;
       const key = btn.dataset.clearKey;
-      if (key.startsWith('quick:')) {
-        state.quickFilters.delete(key.slice(6));
-      } else if (key === 'category') {
-        state.category = 'all';
-        renderCategories();
-      } else if (key === 'search') {
-        state.search = '';
-        els.searchInput.value = '';
-        els.searchClearBtn.hidden = true;
-      } else if (key === 'region') {
-        state.region = 'all';
-        els.filterRegion.value = 'all';
-      } else if (key === 'taste') {
-        state.taste = 'all';
-        els.filterTaste.value = 'all';
-      } else if (key === 'brewMethod') {
-        state.brewMethod = 'all';
-        els.filterBrewMethod.value = 'all';
-      } else if (key === 'pastryType') {
-        state.pastryType = 'all';
-        els.filterPastryType.value = 'all';
-      } else if (key === 'caffeine') {
-        state.caffeine = 'all';
-        els.filterCaffeine.value = 'all';
-      }
+      if (key.startsWith('quick:')) state.quickFilters.delete(key.slice(6));
+      else if (key === 'category') { state.category = 'all'; renderCategories(); }
+      else if (key === 'search') { state.search = ''; els.searchInput.value = ''; els.searchClearBtn.hidden = true; }
+      else if (key === 'region') { state.region = 'all'; els.filterRegion.value = 'all'; renderRegionBar(); }
+      else if (key === 'taste') { state.taste = 'all'; els.filterTaste.value = 'all'; }
+      else if (key === 'brewMethod') { state.brewMethod = 'all'; els.filterBrewMethod.value = 'all'; }
+      else if (key === 'pastryType') { state.pastryType = 'all'; els.filterPastryType.value = 'all'; }
+      else if (key === 'caffeine') { state.caffeine = 'all'; els.filterCaffeine.value = 'all'; }
       renderGallery();
     });
 
@@ -1591,29 +2057,28 @@
     els.emptyResetBtn.addEventListener('click', resetFilters);
     els.emptySommelierBtn.addEventListener('click', openSommelier);
 
-    // 卡片网格事件委托（图鉴 & 我的茶单共用）
+    // 卡片网格事件委托
     const handleTeaGridClick = (e) => {
-      if (e.target.closest('[data-goto-gallery]')) {
-        switchView('gallery');
+      if (e.target.closest('[data-goto-gallery]')) { switchView('gallery'); return; }
+      const tasteBtn = e.target.closest('[data-filter-taste]');
+      if (tasteBtn) {
+        e.stopPropagation();
+        const t = tasteBtn.dataset.filterTaste;
+        state.taste = t;
+        els.filterTaste.value = t;
+        if (state.view !== 'gallery') switchView('gallery');
+        else renderGallery();
+        showToast(`🍃 已按「${t}」风味筛选茶品`);
         return;
       }
       const favBtn = e.target.closest('[data-action="toggle-fav"]');
-      if (favBtn) {
-        e.stopPropagation();
-        toggleFavoriteTea(favBtn.dataset.id);
-        return;
-      }
+      if (favBtn) { e.stopPropagation(); toggleFavoriteTea(favBtn.dataset.id); return; }
       const compareBtn = e.target.closest('[data-action="toggle-compare"]');
-      if (compareBtn) {
-        e.stopPropagation();
-        toggleCompare(compareBtn.dataset.id);
-        return;
-      }
+      if (compareBtn) { e.stopPropagation(); toggleCompare(compareBtn.dataset.id); return; }
+      const timerBtn = e.target.closest('[data-action="timer"]');
+      if (timerBtn) { e.stopPropagation(); openDetail(timerBtn.dataset.id, 'push', 'detailSecBrew'); return; }
       const detailBtn = e.target.closest('[data-action="detail"]');
-      if (detailBtn) {
-        openDetail(detailBtn.dataset.id);
-        return;
-      }
+      if (detailBtn) { openDetail(detailBtn.dataset.id); return; }
       const card = e.target.closest('.tea-card');
       if (card) openDetail(card.dataset.teaId);
     };
@@ -1628,28 +2093,30 @@
       state.pastryCategory = btn.dataset.pastryCat;
       renderPastryView();
     });
+    const debouncedRenderPastry = debounce(renderPastryView, 120);
     els.pastrySearchInput.addEventListener('input', (e) => {
       state.pastrySearch = e.target.value;
-      renderPastryView();
+      debouncedRenderPastry();
     });
-    els.pastrySweetnessFilter.addEventListener('change', (e) => {
-      state.pastrySweetness = e.target.value;
-      renderPastryView();
-    });
-    els.pastryTextureFilter.addEventListener('change', (e) => {
-      state.pastryTexture = e.target.value;
-      renderPastryView();
-    });
-    els.pastryTempFilter.addEventListener('change', (e) => {
-      state.pastryTemp = e.target.value;
-      renderPastryView();
-    });
+    els.pastrySweetnessFilter.addEventListener('change', (e) => { state.pastrySweetness = e.target.value; renderPastryView(); });
+    els.pastryTextureFilter.addEventListener('change', (e) => { state.pastryTexture = e.target.value; renderPastryView(); });
+    els.pastryTempFilter.addEventListener('change', (e) => { state.pastryTemp = e.target.value; renderPastryView(); });
+    if (els.pastryPrincipleRow) {
+      els.pastryPrincipleRow.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pastry-principle]');
+        if (!btn) return;
+        const val = btn.dataset.pastryPrinciple;
+        state.pastryPrinciple = state.pastryPrinciple === val ? '' : val;
+        renderPastryView();
+      });
+    }
     els.resetPastryFiltersBtn.addEventListener('click', () => {
       state.pastryCategory = 'all';
       state.pastrySearch = '';
       state.pastrySweetness = 'all';
       state.pastryTexture = 'all';
       state.pastryTemp = 'all';
+      state.pastryPrinciple = '';
       els.pastrySearchInput.value = '';
       els.pastrySweetnessFilter.value = 'all';
       els.pastryTextureFilter.value = 'all';
@@ -1657,6 +2124,20 @@
       renderPastryView();
     });
     els.pastryGrid.addEventListener('click', (e) => {
+      const cmpBtn = e.target.closest('[data-pastry-compare]');
+      if (cmpBtn) {
+        const ids = cmpBtn.dataset.pastryCompare
+          .split(',')
+          .filter((id) => TEA_MAP.has(id))
+          .slice(0, MAX_COMPARE);
+        if (ids.length > 0) {
+          state.compareIds = ids;
+          if (Storage) Storage.setCompareIds(ids);
+          switchView('compare');
+          showToast(`已载入 ${ids.length} 款适配茶品至对比台`);
+        }
+        return;
+      }
       const btn = e.target.closest('[data-open-detail]');
       if (btn) openDetail(btn.dataset.openDetail);
     });
@@ -1687,36 +2168,38 @@
       renderCompareDock();
       showToast(`已载入对比组合：${preset.title}`);
     });
-    els.pickerCategoryFilter.addEventListener('change', (e) => {
-      state.pickerCategory = e.target.value;
-      renderCompareView();
-    });
-    els.pickerPastryFilter.addEventListener('change', (e) => {
-      state.pickerPastry = e.target.value;
-      renderCompareView();
-    });
+    els.pickerCategoryFilter.addEventListener('change', (e) => { state.pickerCategory = e.target.value; renderCompareView(); });
+    els.pickerPastryFilter.addEventListener('change', (e) => { state.pickerPastry = e.target.value; renderCompareView(); });
     els.comparePickerChips.addEventListener('click', (e) => {
       const chip = e.target.closest('[data-toggle-compare]');
       if (chip) toggleCompare(chip.dataset.toggleCompare);
     });
     els.compareTableShell.addEventListener('click', (e) => {
       const removeBtn = e.target.closest('[data-remove-compare]');
-      if (removeBtn) {
-        toggleCompare(removeBtn.dataset.removeCompare);
-        return;
-      }
+      if (removeBtn) { toggleCompare(removeBtn.dataset.removeCompare); return; }
       const detailBtn = e.target.closest('[data-open-detail]');
       if (detailBtn) openDetail(detailBtn.dataset.openDetail);
     });
-    els.compareDiffToggle.addEventListener('change', (e) => {
-      state.compareDiffOnly = e.target.checked;
-      renderCompareView();
-    });
+    els.compareDiffToggle.addEventListener('change', (e) => { state.compareDiffOnly = e.target.checked; renderCompareView(); });
+    if (els.copyCompareSummaryBtn) {
+      els.copyCompareSummaryBtn.addEventListener('click', () => {
+        const selected = state.compareIds.map((id) => getTeaById(id)).filter(Boolean);
+        if (selected.length === 0) {
+          showToast('请先选择至少一款茶品再复制摘要');
+          return;
+        }
+        const lines = [
+          `【清茗志 · 茶与茶点横向对比摘要（共 ${selected.length} 款）】`,
+          ...selected.map((tea, idx) => {
+            const p = tea.pairings[0];
+            return `${idx + 1}. ${tea.name}（${tea.category} · ${tea.origin}）\n   冲泡：${tea.waterTemp} / ${tea.steepTime} / ${tea.brewMethod}\n   主推茶点：${p.name}（${p.type} · ${p.principle}）— ${p.reason}`;
+          })
+        ];
+        copyText(lines.join('\n'), '📋 已复制对比摘要文本');
+      });
+    }
     els.shareCompareBtn.addEventListener('click', () => {
-      if (state.compareIds.length === 0) {
-        showToast('请先选择至少一款茶品再分享');
-        return;
-      }
+      if (state.compareIds.length === 0) { showToast('请先选择至少一款茶品再分享'); return; }
       const url = `${window.location.origin}${window.location.pathname}#compare=${state.compareIds.join(',')}`;
       copyText(url, '🔗 已复制当前茶点对比分享链接');
     });
@@ -1728,7 +2211,7 @@
       showToast('已清空对比台');
     });
 
-    // 我的茶单事件
+    // 我的茶单与备份导入导出
     els.journalSubtabs.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-journal-tab]');
       if (!btn) return;
@@ -1737,14 +2220,98 @@
     });
     els.exportMyListBtn.addEventListener('click', () => {
       if (!Storage) return;
-      const summary = Storage.exportSummaryText(TEAS);
-      copyText(summary, '📋 已复制我的茶单与品茗笔记文本');
+      copyText(Storage.exportSummaryText(TEAS), '📋 已复制我的茶单与品茗笔记文本');
+    });
+    els.exportBackupBtn.addEventListener('click', () => {
+      if (!Storage) return;
+      const blob = new Blob([Storage.exportBackupJson()], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tea-museum-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('⬇ 已导出品茗手账 JSON 备份文件');
+    });
+    els.importBackupBtn.addEventListener('click', () => els.importBackupInput.click());
+    els.importBackupInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !Storage) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          Storage.importBackupJson(String(reader.result || ''));
+          syncStatsAndBadges();
+          renderMyListView();
+          renderGallery();
+          showToast('✓ 已成功合并导入品茗手账备份');
+        } catch {
+          showToast('导入失败：备份文件格式无效');
+        }
+        els.importBackupInput.value = '';
+      };
+      reader.readAsText(file);
     });
 
-    // 详情弹窗事件（包含计时器与品茗笔记）
+    // 详情弹窗事件（支持「← 返回首页」、关闭按钮与移动端下拉关闭手势）
+    if (els.detailHomeBtn) {
+      els.detailHomeBtn.addEventListener('click', () => closeDetail(true, true));
+    }
     els.detailCloseBtn.addEventListener('click', () => closeDetail());
     els.detailPrevBtn.addEventListener('click', () => stepDetail(-1));
     els.detailNextBtn.addEventListener('click', () => stepDetail(1));
+
+    // 移动端抽屉下拉关闭手势
+    if (els.detailDialog) {
+      let touchStartY = 0;
+      let touchDeltaY = 0;
+      let isDraggingSheet = false;
+      els.detailDialog.addEventListener(
+        'touchstart',
+        (e) => {
+          if (window.innerWidth > 760 || e.touches.length !== 1) return;
+          const inHandleOrTopbar =
+            Boolean(e.target.closest('#detailSheetHandle')) ||
+            Boolean(e.target.closest('#detailTopbar'));
+          if (!inHandleOrTopbar && els.detailModalBody.scrollTop > 2) return;
+          touchStartY = e.touches[0].clientY;
+          touchDeltaY = 0;
+          isDraggingSheet = true;
+          els.detailDialog.style.transition = 'none';
+        },
+        { passive: true }
+      );
+      els.detailDialog.addEventListener(
+        'touchmove',
+        (e) => {
+          if (!isDraggingSheet || e.touches.length !== 1) return;
+          const dy = e.touches[0].clientY - touchStartY;
+          if (dy > 0) {
+            touchDeltaY = dy;
+            els.detailDialog.style.transform = `translateY(${Math.min(dy, 260)}px)`;
+          } else {
+            touchDeltaY = 0;
+            els.detailDialog.style.transform = '';
+          }
+        },
+        { passive: true }
+      );
+      const finishDrag = () => {
+        if (!isDraggingSheet) return;
+        isDraggingSheet = false;
+        els.detailDialog.style.transition = 'transform 0.22s ease';
+        if (touchDeltaY > 95) {
+          closeDetail();
+        } else {
+          els.detailDialog.style.transform = '';
+        }
+        touchDeltaY = 0;
+      };
+      els.detailDialog.addEventListener('touchend', finishDrag, { passive: true });
+      els.detailDialog.addEventListener('touchcancel', finishDrag, { passive: true });
+    }
     els.detailShareBtn.addEventListener('click', () => {
       if (!state.activeDetailId) return;
       const url = `${window.location.origin}${window.location.pathname}#tea=${encodeURIComponent(state.activeDetailId)}`;
@@ -1764,55 +2331,57 @@
     });
 
     els.detailModal.addEventListener('click', (e) => {
-      if (e.target === els.detailModal) {
-        closeDetail();
+      if (e.target === els.detailModal) { closeDetail(); return; }
+      if (e.target.closest('#detailFavBtn')) { toggleFavoriteTea(state.activeDetailId); return; }
+      if (e.target.closest('#detailTastedBtn')) { toggleTastedTea(state.activeDetailId); return; }
+      if (e.target.closest('#detailCompareBtn')) { toggleCompare(state.activeDetailId); return; }
+      const jumpBtn = e.target.closest('[data-detail-jump]');
+      if (jumpBtn) {
+        const sec = document.getElementById(jumpBtn.dataset.detailJump);
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
-      if (e.target.closest('#detailFavBtn')) {
-        toggleFavoriteTea(state.activeDetailId);
-        return;
-      }
-      if (e.target.closest('#detailTastedBtn')) {
-        toggleTastedTea(state.activeDetailId);
-        return;
-      }
-      if (e.target.closest('#detailCompareBtn')) {
-        toggleCompare(state.activeDetailId);
+      const pastryJumpBtn = e.target.closest('[data-jump-pastry]');
+      if (pastryJumpBtn) {
+        const name = pastryJumpBtn.dataset.jumpPastry;
+        closeDetail(false);
+        state.pastryCategory = 'all';
+        state.pastrySweetness = 'all';
+        state.pastryTexture = 'all';
+        state.pastryTemp = 'all';
+        state.pastryPrinciple = '';
+        state.pastrySearch = name;
+        els.pastrySearchInput.value = name;
+        els.pastrySweetnessFilter.value = 'all';
+        els.pastryTextureFilter.value = 'all';
+        els.pastryTempFilter.value = 'all';
+        switchView('pastry');
+        showToast(`🥮 已跳转茶点图鉴查看「${name}」`);
         return;
       }
       const relatedBtn = e.target.closest('[data-open-detail]');
-      if (relatedBtn) {
-        openDetail(relatedBtn.dataset.openDetail);
+      if (relatedBtn) { openDetail(relatedBtn.dataset.openDetail); return; }
+
+      // 投茶量计算器切换容量
+      const calcBtn = e.target.closest('[data-calc-vol]');
+      if (calcBtn && state.activeDetailId) {
+        const tea = TEAS.find((t) => t.id === state.activeDetailId);
+        const box = document.getElementById('brewCalcBox');
+        if (tea && box) {
+          box.outerHTML = TeaTable.renderBrewCalcWidget(tea, Number(calcBtn.dataset.calcVol));
+        }
         return;
       }
 
       // 计时器控制
-      if (e.target.closest('#brewTimerToggleBtn')) {
-        Timer.toggleStartPause();
-        return;
-      }
-      if (e.target.closest('#brewTimerResetBtn')) {
-        Timer.reset();
-        return;
-      }
-      if (e.target.closest('#brewTimerNextBtn')) {
-        Timer.nextInfusion();
-        return;
-      }
-      if (e.target.closest('#brewTimerMuteBtn')) {
-        Timer.toggleMute();
-        return;
-      }
+      if (e.target.closest('#brewTimerToggleBtn')) { Timer.toggleStartPause(); return; }
+      if (e.target.closest('#brewTimerResetBtn')) { Timer.reset(); return; }
+      if (e.target.closest('#brewTimerNextBtn')) { Timer.nextInfusion(); return; }
+      if (e.target.closest('#brewTimerMuteBtn')) { Timer.toggleMute(); return; }
       const adjustBtn = e.target.closest('[data-timer-adjust]');
-      if (adjustBtn) {
-        Timer.adjust(Number(adjustBtn.dataset.timerAdjust));
-        return;
-      }
+      if (adjustBtn) { Timer.adjust(Number(adjustBtn.dataset.timerAdjust)); return; }
       const infusionBtn = e.target.closest('[data-timer-infusion]');
-      if (infusionBtn) {
-        Timer.selectInfusion(Number(infusionBtn.dataset.timerInfusion));
-        return;
-      }
+      if (infusionBtn) { Timer.selectInfusion(Number(infusionBtn.dataset.timerInfusion)); return; }
 
       // 评分星级 & 笔记保存
       const starBtn = e.target.closest('[data-star]');
@@ -1831,9 +2400,7 @@
         if (!Storage || !state.activeDetailId) return;
         const group = document.getElementById('noteStarGroup');
         const input = document.getElementById('personalNoteInput');
-        const rating = group ? Number(group.dataset.rating) : 0;
-        const text = input ? input.value : '';
-        Storage.saveNote(state.activeDetailId, rating, text);
+        Storage.saveNote(state.activeDetailId, group ? Number(group.dataset.rating) : 0, input ? input.value : '');
         syncStatsAndBadges();
         renderGallery();
         if (state.view === 'my-list') renderMyListView();
@@ -1841,13 +2408,10 @@
       }
     });
 
-    // 智能荐茶模态层事件
+    // 智能荐茶弹窗
     els.sommelierCloseBtn.addEventListener('click', closeSommelier);
     els.sommelierModal.addEventListener('click', (e) => {
-      if (e.target === els.sommelierModal) {
-        closeSommelier();
-        return;
-      }
+      if (e.target === els.sommelierModal) { closeSommelier(); return; }
       const optBtn = e.target.closest('[data-som-key]');
       if (optBtn) {
         state.sommelier[optBtn.dataset.somKey] = optBtn.dataset.somVal;
@@ -1855,11 +2419,7 @@
         return;
       }
       const openBtn = e.target.closest('[data-som-open]');
-      if (openBtn) {
-        closeSommelier();
-        openDetail(openBtn.dataset.somOpen);
-        return;
-      }
+      if (openBtn) { closeSommelier(); openDetail(openBtn.dataset.somOpen); return; }
       if (e.target.closest('#somCompareTop3Btn')) {
         const top3Ids = TEAS.map((tea) => ({ tea, score: scoreTeaForSommelier(tea) }))
           .sort((a, b) => b.score - a.score)
@@ -1873,41 +2433,134 @@
       }
     });
 
+    // 定制茶席弹窗
+    els.teaTableCloseBtn.addEventListener('click', closeTeaTable);
+    els.teaTableModal.addEventListener('click', (e) => {
+      if (e.target === els.teaTableModal) { closeTeaTable(); return; }
+      const sceneBtn = e.target.closest('[data-table-scene]');
+      if (sceneBtn) {
+        TeaTable.setScene(sceneBtn.dataset.tableScene);
+        els.teaTableModalBody.innerHTML = TeaTable.renderBuilderHtml(TEAS);
+        return;
+      }
+      const guestBtn = e.target.closest('[data-table-guests]');
+      if (guestBtn) {
+        TeaTable.setGuests(guestBtn.dataset.tableGuests);
+        els.teaTableModalBody.innerHTML = TeaTable.renderBuilderHtml(TEAS);
+        return;
+      }
+      const openBtn = e.target.closest('[data-table-open]');
+      if (openBtn) { closeTeaTable(); openDetail(openBtn.dataset.tableOpen); return; }
+      if (e.target.closest('#tableCopyBtn')) {
+        copyText(TeaTable.getPlanText(TEAS), '📋 已复制完整茶席方案清单');
+        return;
+      }
+      const cmpBtn = e.target.closest('#tableCompareBtn');
+      if (cmpBtn) {
+        const ids = cmpBtn.dataset.ids.split(',').filter((id) => TEAS.some((t) => t.id === id));
+        state.compareIds = ids;
+        if (Storage) Storage.setCompareIds(ids);
+        closeTeaTable();
+        switchView('compare');
+        showToast('已将主副茶载入横向对比台');
+      }
+    });
+
+    // 识香测验弹窗
+    els.quizCloseBtn.addEventListener('click', closeQuiz);
+    els.quizModal.addEventListener('click', (e) => {
+      if (e.target === els.quizModal) { closeQuiz(); return; }
+      const optBtn = e.target.closest('[data-quiz-opt]');
+      if (optBtn) {
+        TeaTable.answerQuiz(optBtn.dataset.quizOpt, (score) => {
+          if (Storage) Storage.recordQuiz(score);
+          if (state.view === 'my-list') renderMyListView();
+        });
+        els.quizModalBody.innerHTML = TeaTable.renderQuizHtml();
+        return;
+      }
+      if (e.target.closest('#quizNextBtn')) {
+        TeaTable.nextQuizQuestion();
+        els.quizModalBody.innerHTML = TeaTable.renderQuizHtml();
+        return;
+      }
+      if (e.target.closest('#quizRestartBtn')) {
+        TeaTable.startQuiz(TEAS);
+        els.quizModalBody.innerHTML = TeaTable.renderQuizHtml();
+      }
+    });
+
+    // 全局命令面板事件
+    els.cmdCloseBtn.addEventListener('click', closeCmdPalette);
+    els.cmdPaletteModal.addEventListener('click', (e) => {
+      if (e.target === els.cmdPaletteModal) { closeCmdPalette(); return; }
+      const itemBtn = e.target.closest('[data-cmd-idx]');
+      if (itemBtn) executeCmdItem(state.cmdItems[Number(itemBtn.dataset.cmdIdx)]);
+    });
+    els.cmdInput.addEventListener('input', (e) => {
+      state.cmdActiveIdx = 0;
+      renderCmdResults(e.target.value);
+    });
+    els.cmdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (state.cmdItems.length > 0) {
+          state.cmdActiveIdx = (state.cmdActiveIdx + 1) % state.cmdItems.length;
+          renderCmdResults(els.cmdInput.value);
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (state.cmdItems.length > 0) {
+          state.cmdActiveIdx = (state.cmdActiveIdx - 1 + state.cmdItems.length) % state.cmdItems.length;
+          renderCmdResults(els.cmdInput.value);
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        executeCmdItem(state.cmdItems[state.cmdActiveIdx]);
+      }
+    });
+
     // 悬浮迷你计时条
     els.miniTimerOpenBtn.addEventListener('click', () => {
       const st = Timer.getState();
       if (st && st.tea) openDetail(st.tea.id);
     });
-    els.miniTimerStopBtn.addEventListener('click', () => {
-      Timer.stopCompletely();
-    });
+    els.miniTimerStopBtn.addEventListener('click', () => Timer.stopCompletely());
 
-    // 返回顶部按钮
+    // 返回顶部（rAF 节流）
+    let scrollTicking = false;
     window.addEventListener(
       'scroll',
       () => {
-        els.backToTopBtn.hidden = window.scrollY < 420;
+        if (scrollTicking) return;
+        scrollTicking = true;
+        requestAnimationFrame(() => {
+          els.backToTopBtn.hidden = window.scrollY < 420;
+          scrollTicking = false;
+        });
       },
       { passive: true }
     );
-    els.backToTopBtn.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+    els.backToTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
     // 全局键盘快捷键
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) || '';
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (els.cmdPaletteModal.hidden) openCmdPalette();
+        else closeCmdPalette();
+        return;
+      }
+
       if (e.key === 'Escape') {
-        if (!els.sommelierModal.hidden) {
-          closeSommelier();
-          return;
-        }
-        if (state.activeDetailId) {
-          closeDetail();
-          return;
-        }
+        if (!els.cmdPaletteModal.hidden) { closeCmdPalette(); return; }
+        if (!els.quizModal.hidden) { closeQuiz(); return; }
+        if (!els.teaTableModal.hidden) { closeTeaTable(); return; }
+        if (!els.sommelierModal.hidden) { closeSommelier(); return; }
+        if (state.activeDetailId) { closeDetail(); return; }
       }
 
       if (state.activeDetailId && !isTyping) {
@@ -1916,11 +2569,10 @@
         return;
       }
 
-      if (e.key === '/' && !isTyping) {
+      if (e.key === '/' && !isTyping && els.cmdPaletteModal.hidden) {
         e.preventDefault();
-        if (state.view === 'pastry') {
-          els.pastrySearchInput.focus();
-        } else {
+        if (state.view === 'pastry') els.pastrySearchInput.focus();
+        else {
           if (state.view !== 'gallery') switchView('gallery');
           els.searchInput.focus();
         }
@@ -1928,15 +2580,14 @@
     });
 
     window.addEventListener('hashchange', applyHashRoute);
+    window.addEventListener('popstate', applyHashRoute);
   }
 
   function applyHashRoute() {
     const hash = decodeURIComponent(window.location.hash || '');
     if (hash.startsWith('#tea=')) {
       const id = hash.slice(5);
-      if (TEAS.some((t) => t.id === id)) {
-        openDetail(id, false);
-      }
+      if (TEAS.some((t) => t.id === id)) openDetail(id, false);
     } else if (hash.startsWith('#compare=')) {
       const ids = hash
         .slice(9)
@@ -1966,8 +2617,11 @@
   }
 
   function init() {
+    applyTheme(state.theme, false);
     populateFilterOptions();
+    renderLiquorSpectrum();
     renderCategories();
+    renderRegionBar();
     renderGallery();
     renderCompareDock();
     bindEvents();
