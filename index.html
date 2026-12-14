@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>清茗志 · 全球茶文化与茶点搭配展示馆</title>
-  <meta name="description" content="全球茶叶展示库与茶点搭配指南：覆盖绿茶、白茶、黄茶、乌龙茶、红茶、黑茶、花茶与世界地域特色茶，详述产地、香气口感、水温器具、冲泡煮法、饮用建议与推荐点心对比。" />
+  <meta name="description" content="全球茶叶展示库与茶点搭配指南：收录 40 款全球经典名茶与 86 组精选茶点搭配，提供五维风味雷达图、交互冲泡计时器、智能荐茶向导、逆向茶点图鉴、横向对比台与个人品茗手账。" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,14 +33,28 @@
           </svg>
           <span>茶叶图鉴</span>
         </button>
+        <button type="button" class="nav-tab" id="navPastry" data-view="pastry">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 3c-4.5 0-8 2.8-8 6.5 0 2 1 3.7 2.5 4.8V19a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-4.7c1.5-1.1 2.5-2.8 2.5-4.8C20 5.8 16.5 3 12 3z" />
+            <line x1="6.5" y1="14.5" x2="17.5" y2="14.5" />
+          </svg>
+          <span>茶点图鉴</span>
+        </button>
         <button type="button" class="nav-tab" id="navCompare" data-view="compare">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4" />
             <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
             <line x1="12" y1="3" x2="12" y2="21" />
           </svg>
-          <span>茶点搭配对比</span>
+          <span>搭配对比</span>
           <span class="nav-badge" id="compareCountBadge">3</span>
+        </button>
+        <button type="button" class="nav-tab" id="navMyList" data-view="my-list">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>我的茶单</span>
+          <span class="nav-badge nav-badge-subtle" id="myListCountBadge" hidden>0</span>
         </button>
       </nav>
     </div>
@@ -54,28 +68,29 @@
           <p class="hero-eyebrow">GLOBAL TEA CULTURE &amp; PAIRING ATLAS</p>
           <h1 class="hero-title">一盏风土，一口茶点<br />全球茶文化展示馆</h1>
           <p class="hero-desc">
-            收录六大传统茶类与世界特色地域茶品，系统呈现产地风物、干茶外形、香气口感、水温器具与冲泡煮法，并为每款茶精选契合点心与搭配解析，支持多维筛选与横向对比。
+            收录全球 40 款经典名茶与 86 组精选茶点搭配，呈现五维风味光谱、水温器具、分步冲泡计时与冷泡指南；既可按风味智能荐茶，也可由心仪点心反向寻茶。
           </p>
           <div class="hero-actions">
             <button type="button" class="btn btn-primary" id="heroExploreBtn">浏览全球茶库</button>
-            <button type="button" class="btn btn-secondary" id="heroCompareBtn">进入茶点对比视图</button>
+            <button type="button" class="btn btn-secondary" id="heroSommelierBtn">✨ 今日智能荐茶</button>
+            <button type="button" class="btn btn-outline" id="heroRandomBtn">🎋 抽一盏茶签</button>
           </div>
           <dl class="hero-stats">
             <div class="stat-item">
               <dt>典藏茶品</dt>
-              <dd id="statTotalTeas">24 款</dd>
+              <dd id="statTotalTeas">40 款</dd>
             </div>
             <div class="stat-item">
               <dt>涵盖茶类</dt>
               <dd>8 大类</dd>
             </div>
             <div class="stat-item">
-              <dt>世界茶区</dt>
-              <dd>7 大产区</dd>
+              <dt>茶点搭配</dt>
+              <dd id="statTotalPairings">86 组</dd>
             </div>
             <div class="stat-item">
-              <dt>茶点搭配</dt>
-              <dd>30+ 灵感</dd>
+              <dt>我的品鉴</dt>
+              <dd id="statTastedProgress">0 / 40</dd>
             </div>
           </dl>
         </div>
@@ -88,7 +103,7 @@
       </div>
     </section>
 
-    <!-- 视图一：茶叶图鉴（分类浏览 + 搜索 + 多条件筛选 + 卡片网格） -->
+    <!-- 视图一：茶叶图鉴 -->
     <section class="view-section is-active" id="galleryView" aria-label="全球茶叶展示库">
       <div class="container">
         <!-- 茶类分类导航条 -->
@@ -109,10 +124,31 @@
                 type="search"
                 id="searchInput"
                 class="search-input"
-                placeholder="搜索茶名、产地、香气口感、冲泡器具或点心（如：龙井、茉莉、司康、无咖啡因）..."
+                placeholder="搜索茶名、产地、香气口感、器具或点心（按 / 快速聚焦）..."
                 autocomplete="off"
               />
               <button type="button" class="search-clear" id="searchClearBtn" aria-label="清空搜索" hidden>×</button>
+            </div>
+
+            <div class="view-mode-switch" role="group" aria-label="展示布局切换">
+              <button type="button" class="view-mode-btn is-active" id="viewGridBtn" data-mode="grid" title="卡片网格视图" aria-pressed="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                </svg>
+              </button>
+              <button type="button" class="view-mode-btn" id="viewListBtn" data-mode="list" title="紧凑列表视图" aria-pressed="false">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <line x1="8" y1="6" x2="21" y2="6" />
+                  <line x1="8" y1="12" x2="21" y2="12" />
+                  <line x1="8" y1="18" x2="21" y2="18" />
+                  <circle cx="4" cy="6" r="1" fill="currentColor" />
+                  <circle cx="4" cy="12" r="1" fill="currentColor" />
+                  <circle cx="4" cy="18" r="1" fill="currentColor" />
+                </svg>
+              </button>
             </div>
 
             <button type="button" class="btn btn-outline filter-toggle-btn" id="mobileFilterToggle" aria-expanded="false" aria-controls="filterSelects">
@@ -121,9 +157,20 @@
                 <line x1="7" y1="12" x2="17" y2="12" />
                 <line x1="10" y1="18" x2="14" y2="18" />
               </svg>
-              <span>筛选条件</span>
+              <span>更多筛选</span>
               <span class="filter-count-pill" id="activeFilterCount" hidden>0</span>
             </button>
+          </div>
+
+          <!-- 一键快捷筛选胶囊 -->
+          <div class="quick-filter-row" id="quickFilterRow" aria-label="快捷筛选">
+            <span class="quick-filter-label">快捷直达：</span>
+            <button type="button" class="quick-pill" data-quick="caffeine-free">🌙 无咖啡因</button>
+            <button type="button" class="quick-pill" data-quick="cold-brew">🧊 适合冷泡</button>
+            <button type="button" class="quick-pill" data-quick="beginner">🌱 新手友好</button>
+            <button type="button" class="quick-pill" data-quick="digestive">🍽️ 餐后解腻</button>
+            <button type="button" class="quick-pill" data-quick="boil">🫖 适合煮饮</button>
+            <button type="button" class="quick-pill" data-quick="favorites">♥ 仅看收藏</button>
           </div>
 
           <div class="filter-selects" id="filterSelects">
@@ -156,11 +203,23 @@
             </label>
 
             <label class="filter-field">
+              <span class="filter-label">咖啡因含量</span>
+              <select id="filterCaffeine" class="filter-select">
+                <option value="all">全部咖啡因</option>
+                <option value="无">无咖啡因</option>
+                <option value="低">低咖啡因</option>
+                <option value="中">中咖啡因</option>
+                <option value="高">高咖啡因</option>
+              </select>
+            </label>
+
+            <label class="filter-field">
               <span class="filter-label">排序方式</span>
               <select id="sortSelect" class="filter-select">
                 <option value="default">推荐展序</option>
                 <option value="temp-asc">水温由低到高</option>
                 <option value="temp-desc">水温由高到低</option>
+                <option value="infusions-desc">耐泡度由高到低</option>
                 <option value="name">名称拼音顺序</option>
               </select>
             </label>
@@ -168,7 +227,7 @@
 
           <div class="filter-meta-row">
             <div class="result-summary">
-              共展示 <strong id="resultCount">24</strong> 款茶品
+              共展示 <strong id="resultCount">40</strong> 款茶品
             </div>
             <div class="active-chips" id="activeFilterChips"></div>
             <button type="button" class="reset-link" id="resetFiltersBtn" hidden>重置全部筛选</button>
@@ -182,31 +241,106 @@
         <div class="empty-state" id="emptyState" hidden>
           <div class="empty-illustration" aria-hidden="true">🍵</div>
           <h3>未找到完全匹配的茶品</h3>
-          <p>可以尝试减少部分筛选条件，或更换关键词（如“花香”“煮茶”“中式糕点”）重新探索。</p>
-          <button type="button" class="btn btn-primary" id="emptyResetBtn">重置筛选条件</button>
+          <p>可以尝试减少部分筛选条件，或使用「今日智能荐茶」为您发现意想不到的风味组合。</p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-primary" id="emptyResetBtn">重置筛选条件</button>
+            <button type="button" class="btn btn-secondary" id="emptySommelierBtn">打开智能荐茶</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 视图二：茶与点心搭配横向对比视图 -->
+    <!-- 视图二：茶点图鉴（逆向以点选茶） -->
+    <section class="view-section" id="pastryView" aria-label="茶点图鉴与逆向选茶" hidden>
+      <div class="container">
+        <div class="compare-header">
+          <div>
+            <p class="section-eyebrow">PASTRY &amp; TEA SNACK ATLAS</p>
+            <h2 class="section-title">茶点图鉴 · 以点寻茶</h2>
+            <p class="section-desc">手边正好有一块司康、绿豆糕、和菓子或咸香小点？按茶点类型、甜度与质地挑选，立刻找到最契合它的茶汤与搭配逻辑。</p>
+          </div>
+          <div class="compare-header-actions">
+            <button type="button" class="btn btn-secondary" id="pastryToGalleryBtn">返回茶叶图鉴</button>
+          </div>
+        </div>
+
+        <div class="category-bar-wrap">
+          <div class="category-bar" id="pastryCategoryBar" role="tablist" aria-label="茶点类型分类"></div>
+        </div>
+
+        <div class="filter-panel">
+          <div class="pastry-filter-row">
+            <div class="search-box">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="16.65" y1="16.65" x2="21" y2="21" />
+              </svg>
+              <input
+                type="search"
+                id="pastrySearchInput"
+                class="search-input"
+                placeholder="搜索茶点名称、风味、搭配原理或关联茶品（如：司康、羊羹、咸香、解腻）..."
+                autocomplete="off"
+              />
+            </div>
+            <select id="pastrySweetnessFilter" class="filter-select" aria-label="按甜度筛选">
+              <option value="all">全部甜度</option>
+              <option value="低甜">低甜 / 咸鲜</option>
+              <option value="微甜">微甜清爽</option>
+              <option value="中甜">中甜醇润</option>
+              <option value="浓甜">浓甜浓郁</option>
+            </select>
+            <select id="pastryTextureFilter" class="filter-select" aria-label="按质地筛选">
+              <option value="all">全部口感质地</option>
+              <option value="酥脆">酥脆</option>
+              <option value="绵密">绵密</option>
+              <option value="软糯">软糯</option>
+              <option value="松软">松软</option>
+              <option value="滑嫩">滑嫩</option>
+              <option value="弹润">弹润</option>
+              <option value="柔韧">柔韧</option>
+            </select>
+            <select id="pastryTempFilter" class="filter-select" aria-label="按食用温度筛选">
+              <option value="all">全部温度</option>
+              <option value="热食">热食暖点</option>
+              <option value="常温">常温茶点</option>
+              <option value="冰凉">冰凉冷点</option>
+            </select>
+          </div>
+          <div class="filter-meta-row">
+            <div class="result-summary">共收录 <strong id="pastryResultCount">0</strong> 款特色茶点搭配</div>
+            <button type="button" class="reset-link" id="resetPastryFiltersBtn" hidden>重置茶点筛选</button>
+          </div>
+        </div>
+
+        <div class="pastry-grid" id="pastryGrid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 视图三：茶与点心搭配横向对比视图 -->
     <section class="view-section" id="compareView" aria-label="茶与点心搭配横向对比" hidden>
       <div class="container">
         <div class="compare-header">
           <div>
             <p class="section-eyebrow">SIDE-BY-SIDE PAIRING COMPARISON</p>
             <h2 class="section-title">茶与点心搭配对比台</h2>
-            <p class="section-desc">横向比较最多 4 款茶品的风味特征、冲泡水温器具与推荐茶点搭配理由，轻松选定今日茶席组合。</p>
+            <p class="section-desc">横向比较最多 4 款茶品的五维风味光谱、冲泡参数与精选茶点搭配，支持一键生成分享链接。</p>
           </div>
           <div class="compare-header-actions">
-            <button type="button" class="btn btn-outline" id="clearCompareBtn">清空当前对比</button>
-            <button type="button" class="btn btn-secondary" id="backToGalleryBtn">返回茶叶图鉴</button>
+            <label class="diff-toggle-label">
+              <input type="checkbox" id="compareDiffToggle" />
+              <span>高亮差异行</span>
+            </label>
+            <button type="button" class="btn btn-secondary" id="shareCompareBtn">🔗 复制对比链接</button>
+            <button type="button" class="btn btn-outline" id="clearCompareBtn">清空对比</button>
+            <button type="button" class="btn btn-outline" id="backToGalleryBtn">返回图鉴</button>
           </div>
         </div>
 
         <!-- 精选对比主题预设 -->
         <div class="preset-strip" id="presetStrip"></div>
 
-        <!-- 对比台快速选茶器（支持按茶类/点心类型快速筛选并勾选加入对比） -->
+        <!-- 对比台快速选茶器 -->
         <div class="compare-picker">
           <div class="picker-top">
             <h3 class="picker-title">自选对比茶品 <span class="picker-limit" id="pickerLimitLabel">已选 3 / 4 款</span></h3>
@@ -222,13 +356,43 @@
           <div class="picker-chips" id="comparePickerChips"></div>
         </div>
 
+        <!-- 多茶五维风味雷达叠加 -->
+        <div id="compareRadarSlot"></div>
+
         <!-- 横向对比矩阵 -->
         <div class="compare-table-shell" id="compareTableShell"></div>
       </div>
     </section>
+
+    <!-- 视图四：我的茶单与品茗手账 -->
+    <section class="view-section" id="myListView" aria-label="我的茶单与品茗手账" hidden>
+      <div class="container">
+        <div class="compare-header">
+          <div>
+            <p class="section-eyebrow">PERSONAL TEA JOURNAL</p>
+            <h2 class="section-title">我的茶单与品茗手账</h2>
+            <p class="section-desc">记录你收藏的心仪茶品、已品鉴打卡进度与个人风味笔记，所有记录保存在本地浏览器中。</p>
+          </div>
+          <div class="compare-header-actions">
+            <button type="button" class="btn btn-secondary" id="exportMyListBtn">📋 复制茶单文本</button>
+            <button type="button" class="btn btn-outline" id="myListToGalleryBtn">去探索更多茶品</button>
+          </div>
+        </div>
+
+        <div class="journal-stats-card" id="journalStatsCard"></div>
+
+        <div class="journal-subtabs" id="journalSubtabs" role="tablist">
+          <button type="button" class="category-pill is-active" data-journal-tab="favorites">♥ 我的收藏</button>
+          <button type="button" class="category-pill" data-journal-tab="tasted">✓ 已品鉴打卡</button>
+          <button type="button" class="category-pill" data-journal-tab="notes">📝 品茗笔记</button>
+        </div>
+
+        <div class="tea-grid" id="myListGrid"></div>
+      </div>
+    </section>
   </main>
 
-  <!-- 底部浮动对比栏（仅在图鉴视图且已选对比茶品时出现） -->
+  <!-- 底部浮动对比栏 -->
   <aside class="compare-dock" id="compareDock" aria-label="已选对比茶品" hidden>
     <div class="container compare-dock-inner">
       <div class="dock-left">
@@ -242,6 +406,18 @@
     </div>
   </aside>
 
+  <!-- 悬浮迷你泡茶计时条 -->
+  <aside class="mini-timer-dock" id="miniTimerDock" aria-label="正在运行的泡茶计时器" hidden>
+    <span class="mini-timer-dot" aria-hidden="true"></span>
+    <span class="mini-timer-name" id="miniTimerName">西湖龙井 · 第1泡</span>
+    <strong class="mini-timer-time" id="miniTimerTime">00:45</strong>
+    <button type="button" class="mini-timer-btn" id="miniTimerOpenBtn">查看</button>
+    <button type="button" class="mini-timer-close" id="miniTimerStopBtn" aria-label="关闭计时">✕</button>
+  </aside>
+
+  <!-- 返回顶部 -->
+  <button type="button" class="back-to-top" id="backToTopBtn" aria-label="返回页面顶部" hidden>↑</button>
+
   <!-- 茶叶详情模态层（支持深链接 #tea=id） -->
   <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
     <div class="modal-dialog">
@@ -250,9 +426,24 @@
           <button type="button" class="icon-btn" id="detailPrevBtn" aria-label="上一款茶">← 上一款</button>
           <button type="button" class="icon-btn" id="detailNextBtn" aria-label="下一款茶">下一款 →</button>
         </div>
-        <button type="button" class="modal-close" id="detailCloseBtn" aria-label="关闭详情">✕</button>
+        <div class="modal-top-actions">
+          <button type="button" class="icon-btn" id="detailShareBtn" title="复制本茶分享链接">🔗 分享</button>
+          <button type="button" class="icon-btn" id="detailCopyBrewBtn" title="复制冲泡参数与茶点">📋 复制参数</button>
+          <button type="button" class="modal-close" id="detailCloseBtn" aria-label="关闭详情">✕</button>
+        </div>
       </div>
       <div class="modal-body" id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- 今日智能荐茶向导模态层 -->
+  <div class="modal-backdrop" id="sommelierModal" role="dialog" aria-modal="true" aria-labelledby="sommelierTitle" hidden>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-topbar">
+        <strong class="modal-topbar-title" id="sommelierTitle">✨ 今日智能荐茶 · 茶席向导</strong>
+        <button type="button" class="modal-close" id="sommelierCloseBtn" aria-label="关闭荐茶向导">✕</button>
+      </div>
+      <div class="modal-body" id="sommelierModalBody"></div>
     </div>
   </div>
 
@@ -265,11 +456,14 @@
         <strong>清茗志 · World Tea Atlas</strong>
         <span>全球茶文化与茶点搭配展示馆</span>
       </div>
-      <p class="footer-note">纯静态轻量构建 · 支持桌面与移动端响应式浏览 · 愿每一杯茶都恰逢其时</p>
+      <p class="footer-note">纯静态零依赖构建 · 按 <code>/</code> 快捷搜索 · 愿每一杯茶都恰逢其时</p>
     </div>
   </footer>
 
   <script src="./js/tea-data.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/charts.js"></script>
+  <script src="./js/brew-timer.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>
