@@ -10,7 +10,9 @@
     totalSeconds: 30,
     remaining: 30,
     running: false,
-    intervalId: null,
+    timeoutId: null,
+    deadline: 0,
+    pausedMs: null,
     finished: false
   };
 
@@ -58,12 +60,13 @@
     return [30, 40, 55];
   }
 
-  function stopInterval() {
-    if (timerState.intervalId) {
-      clearInterval(timerState.intervalId);
-      timerState.intervalId = null;
+  function stopTimer() {
+    if (timerState.timeoutId) {
+      clearTimeout(timerState.timeoutId);
+      timerState.timeoutId = null;
     }
     timerState.running = false;
+    timerState.pausedMs = null;
   }
 
   function updateDom() {
@@ -121,10 +124,14 @@
   }
 
   function tick() {
-    if (timerState.remaining <= 1) {
+    if (!timerState.running) return;
+    // 后台标签页可能延迟回调，按截止时间校准，并对齐下一次秒数变化。
+    clearTimeout(timerState.timeoutId);
+    const ms = timerState.deadline - Date.now();
+    if (ms <= 0) {
       timerState.remaining = 0;
       timerState.finished = true;
-      stopInterval();
+      stopTimer();
       playGentleChime();
       updateDom();
       if (window.TeaMuseumToast && timerState.tea) {
@@ -132,16 +139,21 @@
       }
       return;
     }
-    timerState.remaining -= 1;
+    timerState.remaining = Math.ceil(ms / 1000);
+    timerState.timeoutId = setTimeout(tick, ms % 1000 || 1000);
     updateDom();
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) tick();
+  });
 
   window.BrewTimer = {
     bindTea(tea) {
       if (!tea) return;
       const isSameTea = timerState.tea && timerState.tea.id === tea.id;
       if (!isSameTea) {
-        stopInterval();
+        stopTimer();
         const sched = getSchedule(tea);
         timerState.tea = tea;
         timerState.infusionIdx = 0;
@@ -216,7 +228,11 @@
     toggleStartPause() {
       if (!timerState.tea) return;
       if (timerState.running) {
-        stopInterval();
+        const ms = timerState.deadline - Date.now();
+        if (ms <= 0) return tick();
+        stopTimer();
+        timerState.pausedMs = ms;
+        timerState.remaining = Math.ceil(ms / 1000);
       } else {
         if (timerState.finished || timerState.remaining <= 0) {
           const sched = getSchedule(timerState.tea);
@@ -229,14 +245,15 @@
           this.syncInfusionPills();
         }
         timerState.running = true;
-        timerState.intervalId = setInterval(tick, 1000);
+        timerState.deadline = Date.now() + (timerState.pausedMs ?? timerState.remaining * 1000);
+        return tick();
       }
       updateDom();
     },
 
     reset() {
       if (!timerState.tea) return;
-      stopInterval();
+      stopTimer();
       const sched = getSchedule(timerState.tea);
       timerState.totalSeconds = sched[timerState.infusionIdx] || 30;
       timerState.remaining = timerState.totalSeconds;
@@ -248,7 +265,7 @@
       if (!timerState.tea) return;
       const sched = getSchedule(timerState.tea);
       const safeIdx = Math.max(0, Math.min(sched.length - 1, idx));
-      stopInterval();
+      stopTimer();
       timerState.infusionIdx = safeIdx;
       timerState.totalSeconds = sched[safeIdx];
       timerState.remaining = sched[safeIdx];
@@ -266,12 +283,16 @@
 
     adjust(delta) {
       if (!timerState.tea) return;
-      const nextRemaining = Math.max(5, timerState.remaining + delta);
-      timerState.remaining = nextRemaining;
-      if (nextRemaining > timerState.totalSeconds) {
-        timerState.totalSeconds = nextRemaining;
-      }
+      const now = Date.now();
+      const ms = timerState.running ? timerState.deadline - now : (timerState.pausedMs ?? timerState.remaining * 1000);
+      if (timerState.running && ms <= 0) return tick();
+      const adjusted = Math.max(5000, ms + delta * 1000);
+      if (timerState.running) timerState.deadline = now + adjusted;
+      else timerState.pausedMs = adjusted;
+      timerState.remaining = Math.ceil(adjusted / 1000);
+      timerState.totalSeconds = Math.max(timerState.totalSeconds, timerState.remaining);
       timerState.finished = false;
+      if (timerState.running) return tick();
       updateDom();
     },
 
@@ -284,7 +305,7 @@
     },
 
     stopCompletely() {
-      stopInterval();
+      stopTimer();
       timerState.finished = false;
       updateDom();
     },

@@ -79,7 +79,7 @@
       id: 'korean-yuzu-citron',
       name: '韩国蜂蜜柚子茶',
       enName: 'Korean Yuja-cha (Citron Honey Tea)',
-      category: '花茶与调香',
+      category: '花果浸饮',
       region: '韩国',
       origin: '韩国 · 全罗南道高兴郡黄金柚子产区',
       liquorColor: '#F2C94C',

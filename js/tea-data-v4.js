@@ -241,7 +241,7 @@
     },
     {
       id: 'dongding-oolong',
-      name: '冻顶乌龙',
+      name: '冻顶乌龙 · 中焙火',
       enName: 'Dong Ding Oolong',
       category: '乌龙茶',
       region: '中国台湾',
@@ -647,7 +647,7 @@
     },
     {
       id: 'guangxi-liubao',
-      name: '广西梧州六堡茶',
+      name: '广西梧州六堡茶 · 陈香',
       enName: 'Guangxi Liubao Dark Tea',
       category: '黑茶',
       region: '中国大陆',

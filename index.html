@@ -5,11 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f6f8f3" id="themeColorMeta" />
   <title>清茗志 · 全球茶文化与茶点搭配展示馆</title>
-  <meta name="description" content="全球茶叶展示库与茶点搭配指南：收录 88 款全球经典名茶与 188 组精选茶点搭配，横跨全球 10 大茶区，提供茶汤光谱墙、五维风味雷达图、交互冲泡计时与克重换算、10 场景定制茶席生成器、智能荐茶向导、逆向茶点图鉴与个人品茗手账。" />
+  <meta name="description" content="全球茶叶展示库与茶点搭配指南：收录 136 款茶饮、283 款茶点与 380 组精选搭配，横跨全球 11 个地区，提供茶汤光谱墙、五维风味雷达图、交互冲泡计时与克重换算、16 场景定制茶席生成器、智能荐茶向导、逆向茶点图鉴与个人品茗手账。" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -48,7 +45,7 @@
             <line x1="12" y1="3" x2="12" y2="21" />
           </svg>
           <span>搭配对比</span>
-          <span class="nav-badge" id="compareCountBadge">3</span>
+          <span class="nav-badge" id="compareCountBadge" hidden>0</span>
         </button>
         <button type="button" class="nav-tab" id="navMyList" data-view="my-list">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -81,40 +78,42 @@
       <div class="container hero-grid">
         <div class="hero-content">
           <p class="hero-eyebrow">GLOBAL TEA CULTURE &amp; PAIRING ATLAS</p>
-          <h1 class="hero-title">一盏风土，一口茶点<br />全球茶文化展示馆</h1>
+          <h1 class="hero-title">全球茶文化展示馆</h1>
           <p class="hero-desc">
-            收录横跨全球 10 大茶区的 88 款经典名茶与 188 组茶点搭配，呈现五维风味光谱、茶汤色卡、交互冲泡计时与投茶量换算；支持产区直达、智能荐茶、10 场景定制茶席与以点寻茶。
+            从一杯清鲜的六安瓜片，到一壶辛香的豆蔻奶茶。走进六场风味展，选一款茶，再为它配一碟点心。
           </p>
           <div class="hero-actions">
             <button type="button" class="btn btn-primary" id="heroExploreBtn">浏览全球茶库</button>
-            <button type="button" class="btn btn-secondary" id="heroSommelierBtn">✨ 智能荐茶</button>
-            <button type="button" class="btn btn-secondary" id="heroTeaTableBtn">🫖 定制茶席</button>
-            <button type="button" class="btn btn-outline" id="heroRandomBtn">🎋 抽茶签</button>
-            <button type="button" class="btn btn-outline" id="heroQuizBtn">🎯 识香测验</button>
+            <button type="button" class="btn btn-secondary" id="heroSommelierBtn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 2v6m-3-3h6"/></svg>智能荐茶</button>
+            <button type="button" class="btn btn-secondary" id="heroTeaTableBtn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v4a7 7 0 0 1-14 0zM17 10h2a3 3 0 0 1 0 6h-2M7 3v2m5-2v2"/></svg>定制茶席</button>
+            <button type="button" class="btn btn-outline" id="heroRandomBtn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h3c4 0 6 14 10 14h4m-3-3 3 3-3 3M4 19h3q2 0 4-4m3-6q2-4 3-4h4m-3-3 3 3-3 3"/></svg>抽茶签</button>
+            <button type="button" class="btn btn-outline" id="heroQuizBtn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3h.1"/></svg>识香测验</button>
           </div>
           <dl class="hero-stats">
             <div class="stat-item">
               <dt>典藏茶品</dt>
-              <dd id="statTotalTeas">88 款</dd>
+              <dd id="statTotalTeas">136 款</dd>
             </div>
             <div class="stat-item">
-              <dt>世界茶区</dt>
-              <dd id="statTotalRegions">10 大产区</dd>
+              <dt>茶饮地区</dt>
+              <dd id="statTotalRegions">11 个地区</dd>
             </div>
             <div class="stat-item">
               <dt>茶点搭配</dt>
-              <dd id="statTotalPairings">188 组</dd>
+              <dd id="statTotalPairings">380 组</dd>
             </div>
             <div class="stat-item">
               <dt>我的品鉴</dt>
-              <dd id="statTastedProgress">0 / 88</dd>
+              <dd id="statTastedProgress">0 / 136</dd>
             </div>
           </dl>
         </div>
         <div class="hero-visual">
           <figure class="hero-figure">
-            <img src="./assets/hero-tea.jpg" alt="阳光洒满原木茶桌，摆放青瓷盖碗、公道杯倾倒茶汤、各色茶汤品茗杯与和菓子、司康茶点" loading="eager" />
-            <figcaption class="hero-caption">从嫩绿、杏黄、琥珀红到梦幻蝶豆蓝——一席尽览全球茶汤光谱</figcaption>
+            <picture>
+              <source srcset="./assets/hero-tea.webp" type="image/webp" />
+              <img src="./assets/hero-tea.jpg" width="1344" height="756" fetchpriority="high" alt="阳光洒满原木茶桌，摆放青瓷盖碗、公道杯倾倒茶汤、各色茶汤品茗杯与和菓子、司康茶点" loading="eager" />
+            </picture>
           </figure>
         </div>
       </div>
@@ -123,14 +122,24 @@
     <!-- 视图一：茶叶图鉴 -->
     <section class="view-section is-active" id="galleryView" aria-label="全球茶叶展示库">
       <div class="container">
+        <section class="exhibits" aria-labelledby="exhibitTitle">
+          <div class="exhibit-heading">
+            <h2 id="exhibitTitle">风味特展</h2>
+            <span>CURATED COLLECTIONS</span>
+            <button type="button" class="reset-link" id="allNewBtn">浏览全部新茶 →</button>
+          </div>
+          <div class="exhibit-row" id="exhibitRow"></div>
+          <div class="exhibit-panel" id="exhibitPanel" hidden></div>
+        </section>
+
         <!-- 交互式全球茶汤光谱色卡墙 -->
         <div class="spectrum-card" id="spectrumCard">
           <div class="spectrum-head">
             <div>
               <strong class="spectrum-title">全球茶汤光谱墙</strong>
-              <span class="spectrum-sub" id="spectrumHoverLabel">悬停预览汤色，点击直达对应茶品档案</span>
+              <span class="spectrum-sub" id="spectrumHoverLabel">任选一种汤色，查看对应茶品</span>
             </div>
-            <button type="button" class="reset-link" id="toggleSpectrumBtn">收起</button>
+            <button type="button" class="reset-link" id="toggleSpectrumBtn" aria-controls="liquorSpectrumBar" aria-expanded="true">收起</button>
           </div>
           <div class="spectrum-strip" id="liquorSpectrumBar" aria-label="茶汤色泽光谱快捷导航"></div>
         </div>
@@ -165,7 +174,8 @@
                 type="search"
                 id="searchInput"
                 class="search-input"
-                placeholder="搜索茶名、产地、香气口感、器具或点心（按 / 聚焦，⌘K 全局检索）..."
+                aria-label="搜索茶名、产地、风味或茶点"
+                placeholder="搜索茶品或茶点，试试「日本 绿茶」"
                 autocomplete="off"
               />
               <button type="button" class="search-clear" id="searchClearBtn" aria-label="清空搜索" hidden>×</button>
@@ -206,6 +216,7 @@
           <!-- 一键快捷筛选胶囊 -->
           <div class="quick-filter-row" id="quickFilterRow" aria-label="快捷筛选">
             <span class="quick-filter-label">快捷直达：</span>
+            <button type="button" class="quick-pill" data-quick="new">新入馆</button>
             <button type="button" class="quick-pill" data-quick="caffeine-free">🌙 无咖啡因</button>
             <button type="button" class="quick-pill" data-quick="cold-brew">🧊 适合冷泡</button>
             <button type="button" class="quick-pill" data-quick="beginner">🌱 新手友好</button>
@@ -267,8 +278,8 @@
           </div>
 
           <div class="filter-meta-row">
-            <div class="result-summary">
-              共展示 <strong id="resultCount">88</strong> 款茶品
+            <div class="result-summary" role="status">
+              共匹配 <strong id="resultCount">136</strong> 款茶品
             </div>
             <div class="active-chips" id="activeFilterChips"></div>
             <button type="button" class="reset-link" id="resetFiltersBtn" hidden>重置全部筛选</button>
@@ -276,7 +287,8 @@
         </div>
 
         <!-- 茶叶卡片网格 -->
-        <div class="tea-grid" id="teaGrid" aria-live="polite"></div>
+        <div class="tea-grid" id="teaGrid" tabindex="-1"></div>
+        <nav class="pages" id="teaPages" aria-label="茶品翻页" hidden></nav>
 
         <!-- 空状态 -->
         <div class="empty-state" id="emptyState" hidden>
@@ -298,7 +310,7 @@
           <div>
             <p class="section-eyebrow">PASTRY &amp; TEA SNACK ATLAS</p>
             <h2 class="section-title">茶点图鉴 · 以点寻茶</h2>
-            <p class="section-desc">手边正好有一块司康、绿豆糕、和菓子或咸香小点？按茶点类型、甜度与质地挑选，立刻找到最契合它的茶汤与搭配逻辑。</p>
+            <p class="section-desc">从 <strong id="pastryTotal"></strong> 款茶点中选一味，看看同一口点心配不同的茶，会有什么变化。</p>
           </div>
           <div class="compare-header-actions">
             <button type="button" class="btn btn-primary" id="pastryTeaTableBtn">🫖 定制整桌茶席</button>
@@ -321,7 +333,7 @@
                 type="search"
                 id="pastrySearchInput"
                 class="search-input"
-                placeholder="搜索茶点名称、风味、搭配原理或关联茶品（如：司康、羊羹、咸香、解腻）..."
+                aria-label="搜索茶点或关联茶品" placeholder="搜索茶点或茶名，试试「豌豆黄」"
                 autocomplete="off"
               />
             </div>
@@ -350,6 +362,7 @@
             </select>
           </div>
           <div class="quick-filter-row pastry-principle-row" id="pastryPrincipleRow" aria-label="按搭配原理快捷筛选">
+            <button type="button" class="quick-pill" id="sharedOnly" aria-pressed="false">一味多茶</button>
             <span class="quick-filter-label">搭配逻辑：</span>
             <button type="button" class="quick-pill" data-pastry-principle="解腻">🍋 解腻清爽</button>
             <button type="button" class="quick-pill" data-pastry-principle="共振">✨ 香气共振</button>
@@ -358,12 +371,13 @@
             <button type="button" class="quick-pill" data-pastry-principle="提">🌟 提亮鲜韵</button>
           </div>
           <div class="filter-meta-row">
-            <div class="result-summary">共收录 <strong id="pastryResultCount">0</strong> 款特色茶点搭配</div>
+            <div class="result-summary" role="status">共匹配 <strong id="pastryResultCount">0</strong> 款茶点</div>
             <button type="button" class="reset-link" id="resetPastryFiltersBtn" hidden>重置茶点筛选</button>
           </div>
         </div>
 
-        <div class="pastry-grid" id="pastryGrid" aria-live="polite"></div>
+        <div class="pastry-grid" id="pastryGrid" tabindex="-1"></div>
+        <nav class="pages" id="pastryPages" aria-label="茶点翻页" hidden></nav>
       </div>
     </section>
 
@@ -389,24 +403,29 @@
         </div>
 
         <!-- 精选对比主题预设 -->
-        <div class="preset-strip" id="presetStrip"></div>
+        <details class="compare-tools" id="presetTools">
+          <summary>精选对比主题</summary>
+          <div class="preset-strip" id="presetStrip"></div>
+        </details>
 
         <!-- 对比台快速选茶器 -->
-        <div class="compare-picker">
-          <div class="picker-top">
-            <h3 class="picker-title">自选对比茶品 <span class="picker-limit" id="pickerLimitLabel">已选 3 / 4 款</span></h3>
-            <div class="picker-filters">
-              <select id="pickerCategoryFilter" class="filter-select compact" aria-label="按茶类筛选待选茶品">
-                <option value="all">全部茶类</option>
-              </select>
-              <select id="pickerPastryFilter" class="filter-select compact" aria-label="按点心类型筛选待选茶品">
-                <option value="all">全部点心类型</option>
-              </select>
+        <details class="compare-tools" id="pickerTools">
+          <summary>自选对比茶品 <span class="picker-limit" id="pickerLimitLabel"></span></summary>
+          <div class="compare-picker">
+            <div class="picker-top">
+              <div class="picker-filters">
+                <select id="pickerCategoryFilter" class="filter-select compact" aria-label="按茶类筛选待选茶品">
+                  <option value="all">全部茶类</option>
+                </select>
+                <select id="pickerPastryFilter" class="filter-select compact" aria-label="按点心类型筛选待选茶品">
+                  <option value="all">全部点心类型</option>
+                </select>
+              </div>
             </div>
+            <div class="picker-chips" id="comparePickerChips"></div>
           </div>
-          <div class="picker-chips" id="comparePickerChips"></div>
-        </div>
-
+        </details>
+        <div id="compareSnacks" class="quick-filter-row" hidden></div>
         <!-- 多茶五维风味雷达叠加 -->
         <div id="compareRadarSlot"></div>
 
@@ -568,7 +587,7 @@
           <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
           <line x1="12" y1="3" x2="12" y2="21" />
         </svg>
-        <span class="mobile-tab-badge" id="mobileCompareBadge">3</span>
+        <span class="mobile-tab-badge" id="mobileCompareBadge" hidden>0</span>
       </span>
       <span>对比</span>
     </button>
@@ -597,6 +616,7 @@
   <script src="./js/tea-data-extra.js"></script>
   <script src="./js/tea-data-v4.js"></script>
   <script src="./js/tea-data-v5.js"></script>
+  <script src="./js/tea-data-v6.js"></script>
   <script src="./js/storage.js"></script>
   <script src="./js/charts.js"></script>
   <script src="./js/brew-timer.js"></script>

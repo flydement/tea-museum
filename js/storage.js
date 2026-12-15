@@ -11,7 +11,7 @@
     favorites: [],
     tasted: [],
     notes: {},
-    compareIds: ['west-lake-longjing', 'fuding-silver-needle', 'anxi-tieguanyin'],
+    compareIds: [],
     viewMode: 'grid',
     timerMuted: false,
     theme: 'celadon', // 'celadon' | 'parchment' | 'night'

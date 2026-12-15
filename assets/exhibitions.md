@@ -1,0 +1,7 @@
+# 风味特展图集
+
+内置 image_gen 生成，转码为 WebP，尺寸 1536 × 1024。六幅示意图按展览顺序排列，左上角为春山新绿，右下角为暖香茶铺。
+
+## 生成提示词
+
+A single 3:2 landscape photographic contact sheet for an exquisite Chinese tea museum. STRICT edge-to-edge seamless 3 column by 2 row grid containing SIX equal square photographs (three across and two down), no gutters, no frames, no typography, no lettering, no logos, no humans. All six are art directed still lifes of tea and pastries, beautifully realistic natural window light, soft leaf shadows, tactile linen, elegant contemporary tea magazine photography, 55 degree overhead angle, lush detail. Center each focal cup with snacks close beside it in each square. Top left: spring jade green tea in transparent glass cup with long tea buds and pastel green pressed mung bean cakes on pale sage linen. Top middle: pale straw white tea in white porcelain gaiwan, silver needle leaves and small white snow rice cakes on ivory silk. Top right: amber oolong in tiny porcelain cups, miniature purple clay teapot and two golden pineapple cakes on walnut tea tray. Bottom left: deep ruby black tea in vintage fine English china teacup with a buttery golden scone, cream and red berry jam, burgundy accents. Bottom middle: bright pink fruit infusion in transparent glass teacup surrounded by fresh pink roses, red berries and a small tart on blush pink background. Bottom right: milky caramel chai in rustic stoneware with cinnamon sticks, star anise and oat biscuits on ochre linen. Equal squares with precise cuts at 1/3 and 2/3 width and 1/2 height.

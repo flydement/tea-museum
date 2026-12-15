@@ -61,11 +61,11 @@
     },
     {
       id: 'late-night',
-      label: '🌙 深夜安神',
-      subtitle: '100% 无咖啡因与极低因温润茶话，安心助眠',
+      label: '🌙 夜间茶叙',
+      subtitle: '纯谷物与草本的无咖啡因茶席',
       mainTeaId: 'south-african-honeybush',
-      altTeaId: 'uji-hojicha',
-      servingOrder: '晚饭后先饮一壶焦香极低因的京都宇治焙茶解腻，睡前一小时换一盏 0 咖啡因南非蜂蜜灌木茶配烤杏仁马德琳。',
+      altTeaId: 'korean-barley-tea',
+      servingOrder: '先饮南非蜂蜜灌木茶，尝过杏仁小点后，换一壶韩国大麦茶，留意甜香与谷香的变化。',
       atmosphere: '柔和暖黄台灯 · 陶瓷马克杯 · 低糖谷物饼干'
     },
     {
@@ -106,6 +106,15 @@
     }
   ];
 
+  for (const exhibit of window.TEA_EXHIBITIONS) {
+    const [main, alt] = exhibit.teaIds.slice(0, 2).map(id => window.TEA_LIBRARY.find(t => t.id === id));
+    TEA_TABLE_SCENES.push({
+      id: exhibit.id, label: exhibit.scene, subtitle: exhibit.title + ' · ' + exhibit.note,
+      mainTeaId: main.id, altTeaId: alt.id, atmosphere: exhibit.atmosphere,
+      servingOrder: `先尝${main.name}，再换${alt.name}。两杯都配一口${main.pairings[0].name}，比较${main.aroma}和${alt.aroma}。`
+    });
+  }
+
   const tableState = {
     sceneId: 'friends-afternoon',
     guests: 2
@@ -117,8 +126,8 @@
     const altTea = teas.find((t) => t.id === scene.altTeaId) || teas[1];
     const guests = tableState.guests;
     const waterMl = guests * 220;
-    const mainGrams = Math.max(3, Math.round((waterMl / 45) * 10) / 10);
-    const altGrams = Math.max(3, Math.round((waterMl / 50) * 10) / 10);
+    const mainGrams = Math.round(waterMl / parseBaseRatio(mainTea) * 10) / 10;
+    const altGrams = Math.round(waterMl / parseBaseRatio(altTea) * 10) / 10;
 
     const snacks = [
       { ...mainTea.pairings[0], forTea: mainTea.name },
@@ -167,25 +176,25 @@
     // 题 2：以点寻茶
     const q2Tea = pool[1];
     const q2Pairing = q2Tea.pairings[0];
-    const q2Opts = pickRandom([q2Tea, ...pickRandom(teas.filter((t) => t.id !== q2Tea.id), 3)], 4);
+    const q2Opts = pickRandom([q2Tea, ...pickRandom(teas.filter((t) => !t.pairings.some((p) => p.name === q2Pairing.name)), 3)], 4);
     qs.push({
       tag: '茶点绝配',
-      prompt: `经典茶点「${q2Pairing.name}」（${q2Pairing.principle}）最常用来搭配以下哪款茶？`,
+      prompt: `馆内哪款茶推荐搭配「${q2Pairing.name}」（${q2Pairing.principle}）？`,
       options: q2Opts.map((t) => t.name),
       answer: q2Tea.name,
       explain: `${q2Pairing.reason}`
     });
 
     // 题 3：水温考究
-    const lowTempTea = teas.find((t) => t.tempValue <= 65) || pool[2];
+    const lowTempTea = pickRandom(teas.filter(t => t.tempValue <= 80), 1)[0];
     const highTempTeas = pickRandom(teas.filter((t) => t.tempValue >= 95), 3);
     const q3Opts = pickRandom([lowTempTea, ...highTempTeas], 4);
     qs.push({
       tag: '水温掌控',
-      prompt: `以下哪款茶最讲究低温慢泡（${lowTempTea.waterTemp}）以锁住鲜甜旨味？`,
+      prompt: `馆内建议哪款茶以 ${lowTempTea.waterTemp} 冲泡？`,
       options: q3Opts.map((t) => t.name),
       answer: lowTempTea.name,
-      explain: `「${lowTempTea.name}」建议水温 ${lowTempTea.waterTemp}、${lowTempTea.teaware}冲泡，高温会破坏其鲜爽茶氨酸。`
+      explain: `「${lowTempTea.name}」建议水温 ${lowTempTea.waterTemp}、${lowTempTea.teaware}冲泡。`
     });
 
     // 题 4：无咖啡因之选
@@ -203,15 +212,15 @@
     // 题 5：产区风物
     const q5Tea = pool[4];
     const q5Opts = pickRandom(
-      [q5Tea.origin, ...pickRandom(teas.filter((t) => t.origin !== q5Tea.origin).map((t) => t.origin), 3)],
+      [q5Tea.origin, ...pickRandom([...new Set(teas.map(t => t.origin))].filter(origin => origin !== q5Tea.origin), 3)],
       4
     );
     qs.push({
       tag: '寻源风土',
-      prompt: `名茶「${q5Tea.name}」的经典核心产区位于何处？`,
+      prompt: `馆内「${q5Tea.name}」对应的产地或拼配风格是哪一项？`,
       options: q5Opts,
       answer: q5Tea.origin,
-      explain: `${q5Tea.name}产自 ${q5Tea.origin}。${q5Tea.story || ''}`
+      explain: `${q5Tea.name} · ${q5Tea.origin}。${q5Tea.story || ''}`
     });
 
     quizState.questions = qs;
@@ -243,7 +252,7 @@
         `
       ).join('');
 
-      const guestButtons = [1, 2, 3, 4, 6]
+      const guestButtons = [1, 2, 3, 4, 5, 6]
         .map(
           (n) => `
           <button type="button" class="sommelier-opt ${n === tableState.guests ? 'is-selected' : ''}" data-table-guests="${n}">
