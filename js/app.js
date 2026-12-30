@@ -3,26 +3,9 @@
   'use strict';
 
   const TEAS = window.TEA_LIBRARY || [];
+  const Logic = window.TeaLogic;
 
-  // 保留历史分类别名，统一茶点筛选口径
-  const PASTRY_TYPE_MAP = {
-    中式茶点: '中式糕点',
-    西式甜点: '西式烘焙',
-    和菓子: '日式和菓子',
-    咸口点心: '咸香茶点',
-    乳酪轻食: '咸香茶点',
-    坚果蜜饯: '坚果轻食',
-    香料与地域茶点: '异域甜点'
-  };
-  TEAS.forEach((tea) => {
-    if (Array.isArray(tea.pairings)) {
-      tea.pairings.forEach((item) => {
-        if (item && PASTRY_TYPE_MAP[item.type]) {
-          item.type = PASTRY_TYPE_MAP[item.type];
-        }
-      });
-    }
-  });
+  Logic.normalizePairingTypes(TEAS);
   const TEA_MAP = new Map(TEAS.map((t) => [t.id, t]));
   const getTeaById = (id) => TEA_MAP.get(id);
   const CATEGORIES = window.TEA_CATEGORIES || [];
@@ -34,41 +17,9 @@
   const MAX_COMPARE = 4;
 
   // 预构建搜索索引（避免每次键入重复拼接茶品字段）
-  const SEARCH_INDEX = new Map(
-    TEAS.map((tea) => [
-      tea.id,
-      [
-        tea.name,
-        tea.enName,
-        tea.category,
-        tea.region,
-        tea.origin,
-        tea.appearance,
-        tea.aroma,
-        tea.tasteDesc,
-        tea.tasteProfile.join(' '),
-        tea.teaware,
-        tea.brewMethod,
-        tea.coldBrew || '',
-        tea.story || '',
-        tea.drinkingAdvice,
-        tea.caffeine === '无' ? '无咖啡因' : '',
-        tea.pairings
-          .map((p) => `${p.name} ${p.type} ${p.flavorTag} ${p.principle} ${p.reason}`)
-          .join(' ')
-      ]
-        .join(' ')
-        .toLowerCase()
-    ])
-  );
+  const SEARCH_INDEX = Logic.buildSearchIndex(TEAS);
 
-  function debounce(fn, delay = 120) {
-    let timer = null;
-    return (...args) => {
-      clearTimeout(timer);
-      timer = setTimeout(() => fn(...args), delay);
-    };
-  }
+  const { debounce, hexToLuminance, isColdBrewGood } = Logic;
 
   const THEMES = [
     { id: 'celadon', icon: '🌿', label: '青瓷', name: '清晨青瓷', themeColor: '#f6f8f3' },
@@ -337,14 +288,6 @@
   }
 
   /* ===================== 茶汤光谱墙 & 最近浏览 ===================== */
-  function hexToLuminance(hex) {
-    const clean = String(hex || '#cccccc').replace('#', '');
-    const num = parseInt(clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean, 16);
-    const r = (num >> 16) & 255;
-    const g = (num >> 8) & 255;
-    const b = num & 255;
-    return 0.299 * r + 0.587 * g + 0.114 * b;
-  }
 
   function renderLiquorSpectrum() {
     if (!els.liquorSpectrumBar) return;
@@ -441,50 +384,11 @@
   }
 
   /* ===================== 茶叶图鉴逻辑 ===================== */
-  function isColdBrewGood(tea) {
-    return Boolean(tea.coldBrew && (tea.coldBrew.startsWith('极佳') || tea.coldBrew.startsWith('适合')));
-  }
-
   function getFilteredTeas() {
-    const terms = state.search.toLowerCase().split(/\s+/).filter(Boolean);
-
-    const filtered = TEAS.filter((tea) => {
-      if (state.category !== 'all' && tea.category !== state.category) return false;
-      if (state.region !== 'all' && tea.region !== state.region) return false;
-      if (state.taste !== 'all' && !tea.tasteProfile.includes(state.taste)) return false;
-      if (state.brewMethod !== 'all' && tea.brewMethod !== state.brewMethod) return false;
-      if (state.caffeine !== 'all' && tea.caffeine !== state.caffeine) return false;
-      if (state.pastryType !== 'all' && !tea.pairings.some((p) => p.type === state.pastryType)) {
-        return false;
-      }
-
-      if (state.quickFilters.has('new') && !tea.exhibition) return false;
-      if (state.quickFilters.has('caffeine-free') && tea.caffeine !== '无') return false;
-      if (state.quickFilters.has('cold-brew') && !isColdBrewGood(tea)) return false;
-      if (state.quickFilters.has('beginner') && !tea.beginnerFriendly) return false;
-      if (
-        state.quickFilters.has('digestive') &&
-        !(Array.isArray(tea.bestTime) && tea.bestTime.includes('餐后解腻'))
-      ) {
-        return false;
-      }
-      if (state.quickFilters.has('boil') && tea.brewMethod !== '煮茶/煎煮') return false;
-      if (state.quickFilters.has('favorites') && Storage && !Storage.isFavorite(tea.id)) return false;
-
-      if (terms.length) {
-        const haystack = SEARCH_INDEX.get(tea.id) || '';
-        if (!terms.every((term) => haystack.includes(term))) return false;
-      }
-
-      return true;
+    return Logic.filterTeas(TEAS, state, {
+      searchIndex: SEARCH_INDEX,
+      isFavorite: Storage ? (id) => Storage.isFavorite(id) : null
     });
-
-    if (state.sort === 'temp-asc') filtered.sort((a, b) => a.tempValue - b.tempValue);
-    else if (state.sort === 'temp-desc') filtered.sort((a, b) => b.tempValue - a.tempValue);
-    else if (state.sort === 'infusions-desc') filtered.sort((a, b) => (b.infusions || 1) - (a.infusions || 1));
-    else if (state.sort === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
-
-    return filtered;
   }
 
   function renderCategories() {
@@ -824,33 +728,8 @@
   }
 
   /* ===================== 茶点图鉴（逆向选茶） ===================== */
-  function buildPastryCatalog() {
-    const map = new Map();
-    TEAS.forEach((tea) => {
-      tea.pairings.forEach((p) => {
-        const key = p.name;
-        if (!map.has(key)) {
-          map.set(key, {
-            name: p.name,
-            type: p.type,
-            flavorTag: p.flavorTag,
-            sweetness: p.sweetness || '微甜',
-            texture: p.texture || '酥脆',
-            temp: p.temp || '常温',
-            teas: []
-          });
-        }
-        map.get(key).teas.push({ tea, principle: p.principle, reason: p.reason });
-      });
-    });
-    return Array.from(map.values()).map((p) => ({
-      ...p,
-      searchText: [p.name, p.type, p.flavorTag, ...p.teas.flatMap(({tea, principle, reason}) =>
-        [tea.name, tea.enName, tea.category, principle, reason])].join(' ').toLowerCase()
-    })).sort((a, b) => b.teas.length - a.teas.length);
-  }
 
-  const PASTRY_CATALOG = buildPastryCatalog();
+  const PASTRY_CATALOG = Logic.buildPastryCatalog(TEAS);
 
   const sharedOnly = document.getElementById('sharedOnly');
   document.getElementById('pastryTotal').textContent = PASTRY_CATALOG.length;
@@ -1289,49 +1168,8 @@
   }
 
   /* ===================== 智能荐茶向导 ===================== */
-  function scoreTeaForSommelier(tea) {
-    let score = 50;
-    const s = state.sommelier;
-
-    if (Array.isArray(tea.bestTime) && tea.bestTime.includes(s.time)) score += 22;
-
-    if (s.caffeine === '无咖啡因') {
-      score += tea.caffeine === '无' ? 30 : tea.caffeine === '低' ? 8 : -25;
-    } else if (s.caffeine === '温和低因') {
-      score += tea.caffeine === '低' || tea.caffeine === '无' ? 22 : tea.caffeine === '中' ? 8 : -10;
-    } else if (s.caffeine === '提神浓郁') {
-      score += tea.caffeine === '高' ? 22 : tea.caffeine === '中' ? 12 : -5;
-    }
-
-    if (s.flavor === '清鲜花果') {
-      if (tea.tasteProfile.some((t) => ['清鲜', '花香', '果蜜'].includes(t))) score += 20;
-    } else if (s.flavor === '甘甜温润') {
-      if (tea.tasteProfile.includes('甘甜') && tea.flavorRadar.astringency <= 2) score += 20;
-    } else if (s.flavor === '焙火醇厚') {
-      if (tea.tasteProfile.some((t) => ['焙火/烟熏', '醇厚'].includes(t))) score += 22;
-    } else if (s.flavor === '香料薄荷') {
-      if (tea.tasteProfile.includes('辛香/薄荷')) score += 28;
-    }
-
-    if (s.method === '简单杯泡') {
-      if (tea.brewMethod === '杯泡/壶泡') score += 14;
-    } else if (s.method === '功夫慢品') {
-      if (tea.brewMethod === '功夫冲泡') score += 14;
-    } else if (s.method === '暖意煮茶') {
-      if (tea.brewMethod === '煮茶/煎煮') score += 20;
-    } else if (s.method === '冰爽冷泡') {
-      if (tea.coldBrew && tea.coldBrew.startsWith('极佳')) score += 20;
-      else if (isColdBrewGood(tea)) score += 10;
-    }
-
-    return score;
-  }
-
   function recommendTeas() {
-    return TEAS.filter(tea => state.sommelier.caffeine !== '无咖啡因' || tea.caffeine === '无')
-      .map(tea => ({ tea, score: scoreTeaForSommelier(tea) }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3);
+    return Logic.recommendTeas(TEAS, state.sommelier);
   }
 
   function renderSommelierModal() {
