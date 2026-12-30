@@ -19,13 +19,7 @@
     { stroke: '#9b446c', fill: 'rgba(155, 68, 108, 0.20)' }
   ];
 
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
+  const { escapeHtml } = window.TeaUtils;
 
   function polarToCartesian(cx, cy, radius, angleIndex, total) {
     const angle = (Math.PI * 2 * angleIndex) / total - Math.PI / 2;

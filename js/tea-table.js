@@ -4,13 +4,7 @@
 (() => {
   'use strict';
 
-  function escapeHtml(str) {
-    return String(str == null ? '' : str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
+  const { escapeHtml } = window.TeaUtils;
 
   /* ===================== 1. 定制茶席生成器 ===================== */
   const TEA_TABLE_SCENES = [

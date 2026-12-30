@@ -6,10 +6,20 @@
   <meta name="theme-color" content="#f6f8f3" id="themeColorMeta" />
   <title>清茗志 · 全球茶文化与茶点搭配展示馆</title>
   <meta name="description" content="全球茶叶展示库与茶点搭配指南：收录 136 款茶饮、283 款茶点与 380 组精选搭配，横跨全球 11 个地区，提供茶汤光谱墙、五维风味雷达图、交互冲泡计时与克重换算、16 场景定制茶席生成器、智能荐茶向导、逆向茶点图鉴与个人品茗手账。" />
+  <link rel="canonical" href="https://flydement.github.io/tea-museum/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="清茗志" />
+  <meta property="og:title" content="清茗志 · 全球茶文化与茶点搭配展示馆" />
+  <meta property="og:description" content="136 款茶饮、283 款茶点、380 组搭配，含冲泡计时、茶席生成器与品茗手账。" />
+  <meta property="og:image" content="https://flydement.github.io/tea-museum/assets/hero-tea.jpg" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="preload" as="image" href="./assets/hero-tea.webp" type="image/webp" fetchpriority="high" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">跳到主要内容</a>
   <!-- 顶部导航 -->
   <header class="site-header" id="siteHeader">
     <div class="container header-inner">
@@ -72,7 +82,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent" tabindex="-1">
     <!-- 明亮清新的主题首屏 -->
     <section class="hero" id="heroSection">
       <div class="container hero-grid">
@@ -612,15 +622,18 @@
     </div>
   </footer>
 
-  <script src="./js/tea-data.js"></script>
-  <script src="./js/tea-data-extra.js"></script>
-  <script src="./js/tea-data-v4.js"></script>
-  <script src="./js/tea-data-v5.js"></script>
-  <script src="./js/tea-data-v6.js"></script>
-  <script src="./js/storage.js"></script>
-  <script src="./js/charts.js"></script>
-  <script src="./js/brew-timer.js"></script>
-  <script src="./js/tea-table.js"></script>
-  <script src="./js/app.js"></script>
+  <script defer src="./js/utils.js"></script>
+  <script defer src="./js/tea-data.js"></script>
+  <script defer src="./js/tea-data-extra.js"></script>
+  <script defer src="./js/tea-data-v4.js"></script>
+  <script defer src="./js/tea-data-v5.js"></script>
+  <script defer src="./js/tea-data-v6.js"></script>
+  <script defer src="./js/storage.js"></script>
+  <script defer src="./js/charts.js"></script>
+  <script defer src="./js/brew-timer.js"></script>
+  <script defer src="./js/tea-table.js"></script>
+  <script defer src="./js/a11y.js"></script>
+  <script defer src="./js/app.js"></script>
+  <script defer src="./js/pwa.js"></script>
 </body>
 </html>

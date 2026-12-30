@@ -53,3 +53,21 @@
 ```sh
 node --test tests/*.test.js
 ```
+
+## 开发
+
+无需构建。常用命令（需要 Node 18+）：
+
+| 命令 | 作用 |
+| --- | --- |
+| `npm test` | 运行全部测试（馆藏数据、存储、冲泡计时、页面引用与 Service Worker 清单） |
+| `npm run check` | 对所有脚本做语法检查 |
+| `npm run serve` | 启动本地静态服务 |
+
+### 目录
+
+- `js/utils.js`：共用工具（HTML 转义）。
+- `js/tea-data*.js`：馆藏数据，按版本依次追加到 `window.TEA_LIBRARY`。
+- `js/a11y.js`：弹窗焦点限制、背景 `inert`、关闭后还原焦点。
+- `js/pwa.js`、`sw.js`、`manifest.webmanifest`：通过 http(s) 访问时可安装并离线使用。
+- 新增脚本时，要同时在 `index.html` 引用（加 `defer`），并加入 `sw.js` 的 `CORE` 清单，测试会检查这两处。

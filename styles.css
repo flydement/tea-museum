@@ -4012,3 +4012,25 @@ button,
   .exhibit-teas .liquor-cup { display: none; }
   .tea-grid.is-list-view .tea-card { grid-template-columns: minmax(0,1fr); }
 }
+
+/* 无障碍：跳转链接与统一键盘焦点环 */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #1f4d34;
+  color: #fff;
+  transform: translateY(-160%);
+}
+.skip-link:focus { transform: none; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #2e6e48;
+  outline-offset: 2px;
+}
+[data-theme='night'] :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: #9fd6b4;
+}
+#mainContent:focus { outline: none; }

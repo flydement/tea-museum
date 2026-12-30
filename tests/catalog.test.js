@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 
 const window = {};
-for (const file of ['tea-data', 'tea-data-extra', 'tea-data-v4', 'tea-data-v5', 'tea-data-v6', 'tea-table']) {
+for (const file of ['utils', 'tea-data', 'tea-data-extra', 'tea-data-v4', 'tea-data-v5', 'tea-data-v6', 'tea-table']) {
   const filename = require.resolve('../js/' + file + '.js');
   runInNewContext(readFileSync(filename, 'utf8'), { window }, { filename });
 }
