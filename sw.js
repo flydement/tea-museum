@@ -1,10 +1,10 @@
 /* 清茗志 · Service Worker：预缓存核心文件，页面与脚本优先走网络（保证更新），失败回退缓存。 */
-const CACHE = 'tea-museum-v9';
+const CACHE = 'tea-museum-v10';
 const CORE = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './assets/favicon.svg', './assets/hero-tea.webp', './assets/exhibitions.webp',
   './js/utils.js', './js/tea-data.js', './js/tea-data-extra.js', './js/tea-data-v4.js',
-  './js/tea-data-v5.js', './js/tea-data-v6.js', './js/tea-data-v7.js', './js/storage.js', './js/charts.js',
+  './js/tea-data-v5.js', './js/tea-data-v6.js', './js/tea-data-v7.js', './js/tea-data-v8.js', './js/storage.js', './js/charts.js',
   './js/brew-timer.js', './js/tea-table.js', './js/tea-logic.js', './js/a11y.js', './js/app.js', './js/pwa.js'
 ];
 

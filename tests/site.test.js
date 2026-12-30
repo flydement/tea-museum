@@ -58,7 +58,7 @@ test('manifest 可解析且图标存在', () => {
 test('README 与 meta 描述中的馆藏数字与数据一致', () => {
   const vm = require('node:vm');
   const window = {};
-  for (const f of ['utils', 'tea-data', 'tea-data-extra', 'tea-data-v4', 'tea-data-v5', 'tea-data-v6', 'tea-data-v7']) {
+  for (const f of ['utils', 'tea-data', 'tea-data-extra', 'tea-data-v4', 'tea-data-v5', 'tea-data-v6', 'tea-data-v7', 'tea-data-v8']) {
     vm.runInNewContext(read(`js/${f}.js`), { window }, { filename: f });
   }
   const teas = window.TEA_LIBRARY;

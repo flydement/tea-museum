@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 
 const window = {};
-for (const file of ['utils', 'tea-data', 'tea-data-extra', 'tea-data-v4', 'tea-data-v5', 'tea-data-v6', 'tea-data-v7', 'tea-table']) {
+for (const file of ['utils', 'tea-data', 'tea-data-extra', 'tea-data-v4', 'tea-data-v5', 'tea-data-v6', 'tea-data-v7', 'tea-data-v8', 'tea-table']) {
   const filename = require.resolve('../js/' + file + '.js');
   runInNewContext(readFileSync(filename, 'utf8'), { window }, { filename });
 }
@@ -14,23 +14,23 @@ const byId = new Map(teas.map(t => [t.id, t]));
 const pairings = teas.flatMap(t => t.pairings);
 
 test('图鉴统计分别计算茶品、茶点名称与搭配关系', () => {
-  assert.equal(teas.length, 152);
+  assert.equal(teas.length, 168);
   assert.equal(byId.size, teas.length);
   assert.equal(new Set(teas.map(t => t.name)).size, teas.length);
   assert.equal(new Set(teas.map(t => t.region)).size, 11);
   assert.equal(categories.length - 1, 11);
-  assert.equal(pairings.length, 444);
-  assert.equal(new Set(pairings.map(p => p.name)).size, 315);
+  assert.equal(pairings.length, 508);
+  assert.equal(new Set(pairings.map(p => p.name)).size, 347);
   for (const tea of teas) {
     assert.ok(categories.some(c => c.id === tea.category), tea.id);
     assert.equal(new Set(tea.pairings.map(p => p.name)).size, tea.pairings.length);
   }
 });
 
-test('八场特展覆盖 64 款不同茶品，128 道新点心各有两条独立配茶理由', () => {
-  assert.equal(exhibits.length, 8);
+test('十场特展覆盖 80 款不同茶品，160 道新点心各有两条独立配茶理由', () => {
+  assert.equal(exhibits.length, 10);
   const ids = exhibits.flatMap(e => e.teaIds);
-  assert.equal(new Set(ids).size, 64);
+  assert.equal(new Set(ids).size, 80);
   const reasons = new Map();
   for (const id of ids) {
     const tea = byId.get(id);
@@ -47,12 +47,12 @@ test('八场特展覆盖 64 款不同茶品，128 道新点心各有两条独立
       reasons.get(p.name).add(p.reason);
     }
   }
-  assert.equal(reasons.size, 128);
+  assert.equal(reasons.size, 160);
   for (const [name, values] of reasons) assert.equal(values.size, 2, name);
 });
 
 test('对比预设与特展茶席引用有效，按五人份换算', () => {
-  assert.equal(presets.length, 20);
+  assert.equal(presets.length, 22);
   for (const p of presets) {
     assert.ok(p.teaIds.length >= 2 && p.teaIds.length <= 4);
     assert.ok(p.teaIds.every(id => byId.has(id)), p.id);
