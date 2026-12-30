@@ -289,6 +289,9 @@
       ['椰蓉胡萝卜糕','异域甜点','胡萝卜奶甜','中甜','绵密','热食','甜香平衡','豆蔻清香平衡奶甜。',['地域风土','印度胡萝卜甜糕与姜茶同席。']]
     ]);
 
+  // 供后续展览数据包复用同一套构造函数与配方表
+  window.TEA_PACK = { recipes, exhibition, tea, duo };
+
   for (const exhibit of exhibitions) {
     window.COMPARISON_PRESETS.push({
       id: exhibit.id, title: exhibit.title, desc: exhibit.note,

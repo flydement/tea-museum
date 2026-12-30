@@ -3898,6 +3898,7 @@ button,
   gap: 14px;
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
+.exhibit-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .exhibit {
   isolation: isolate;
   position: relative;
@@ -4000,7 +4001,7 @@ button,
   .exhibits { margin-bottom: 16px; }
   .exhibit-heading span { display: none; }
   .exhibit-heading h2 { font-size: 20px; }
-  .exhibit-row { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .exhibit-row { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .exhibit { padding: 8px; border-radius: 10px; }
   .exhibit-teas button { padding: 7px; font-size: 13px; gap: 6px; }
   .exhibit-panel { padding: 12px; scroll-margin-bottom: 170px; }
@@ -4034,3 +4035,7 @@ button,
   outline-color: #9fd6b4;
 }
 #mainContent:focus { outline: none; }
+
+/* 第 7、8 场特展没有图集切片，使用渐变底色 */
+.exhibit[data-exhibit='winter'] .exhibit-art { background: radial-gradient(circle at 70% 25%, #d98a3d 0, transparent 45%), linear-gradient(145deg, #4a2412, #8a4a22 60%, #c9843c); }
+.exhibit[data-exhibit='world'] .exhibit-art { background: radial-gradient(circle at 30% 30%, #e6c46a 0, transparent 40%), linear-gradient(145deg, #173e4d, #2c6f73 60%, #7fb3a3); }
