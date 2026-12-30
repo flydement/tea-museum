@@ -20,20 +20,44 @@
     quizCompleted: 0
   };
 
+  const MAX_ID_LIST = 1000;
+  const MAX_NOTE_LENGTH = 2000;
+
+  // 存档和备份来自 localStorage 或用户导入的文件，渲染前先限定类型与范围。
+  function cleanIds(list) {
+    if (!Array.isArray(list)) return [];
+    return Array.from(new Set(list.filter((id) => typeof id === 'string' && id.length > 0 && id.length <= 100))).slice(0, MAX_ID_LIST);
+  }
+
+  function cleanNotes(notes) {
+    const result = {};
+    if (!notes || typeof notes !== 'object' || Array.isArray(notes)) return result;
+    for (const id of Object.keys(notes).slice(0, MAX_ID_LIST)) {
+      if (id === '__proto__' || id.length > 100) continue;
+      const note = notes[id];
+      if (!note || typeof note !== 'object') continue;
+      const rating = Math.min(5, Math.max(0, Math.round(Number(note.rating)) || 0));
+      const text = typeof note.text === 'string' ? note.text.slice(0, MAX_NOTE_LENGTH) : '';
+      if (!rating && !text) continue;
+      result[id] = { rating, text, updatedAt: Number(note.updatedAt) || 0 };
+    }
+    return result;
+  }
+
   function load() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return { ...defaultData, favorites: [], tasted: [], notes: {}, recentIds: [] };
       const parsed = JSON.parse(raw);
       return {
-        favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
-        tasted: Array.isArray(parsed.tasted) ? parsed.tasted : [],
-        notes: parsed.notes && typeof parsed.notes === 'object' ? parsed.notes : {},
-        compareIds: Array.isArray(parsed.compareIds) ? parsed.compareIds : [...defaultData.compareIds],
+        favorites: cleanIds(parsed.favorites),
+        tasted: cleanIds(parsed.tasted),
+        notes: cleanNotes(parsed.notes),
+        compareIds: cleanIds(parsed.compareIds).slice(0, 4),
         viewMode: parsed.viewMode === 'list' ? 'list' : 'grid',
         timerMuted: Boolean(parsed.timerMuted),
         theme: ['celadon', 'parchment', 'night'].includes(parsed.theme) ? parsed.theme : 'celadon',
-        recentIds: Array.isArray(parsed.recentIds) ? parsed.recentIds.slice(0, 8) : [],
+        recentIds: cleanIds(parsed.recentIds).slice(0, 8),
         quizBestScore: Number(parsed.quizBestScore) || 0,
         quizCompleted: Number(parsed.quizCompleted) || 0
       };
@@ -172,15 +196,9 @@
       const parsed = JSON.parse(raw);
       const src = parsed && parsed.data ? parsed.data : parsed;
       if (!src || typeof src !== 'object') throw new Error('无效备份格式');
-      if (Array.isArray(src.favorites)) {
-        cache.favorites = Array.from(new Set([...src.favorites, ...cache.favorites]));
-      }
-      if (Array.isArray(src.tasted)) {
-        cache.tasted = Array.from(new Set([...src.tasted, ...cache.tasted]));
-      }
-      if (src.notes && typeof src.notes === 'object') {
-        cache.notes = { ...cache.notes, ...src.notes };
-      }
+      cache.favorites = cleanIds([...cleanIds(src.favorites), ...cache.favorites]);
+      cache.tasted = cleanIds([...cleanIds(src.tasted), ...cache.tasted]);
+      cache.notes = { ...cache.notes, ...cleanNotes(src.notes) };
       if (Number(src.quizBestScore) > cache.quizBestScore) {
         cache.quizBestScore = Number(src.quizBestScore);
       }

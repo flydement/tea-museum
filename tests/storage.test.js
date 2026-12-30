@@ -27,7 +27,7 @@ test('损坏或缺失的存档回退到默认值', () => {
 });
 
 test('存档字段按类型清洗', () => {
-  const { api } = load(JSON.stringify({ favorites: 'x', theme: 'neon', viewMode: 'list', recentIds: Array(20).fill('a'), quizBestScore: 'abc' }));
+  const { api } = load(JSON.stringify({ favorites: 'x', theme: 'neon', viewMode: 'list', recentIds: Array.from({ length: 20 }, (_, i) => 'id' + i), quizBestScore: 'abc' }));
   assert.equal(api.getAll().favorites.length, 0);
   assert.equal(api.getTheme(), 'celadon');
   assert.equal(api.getViewMode(), 'list');
@@ -70,4 +70,40 @@ test('测验记录累计次数并保留最高分', () => {
   api.recordQuiz(3);
   assert.equal(api.getAll().quizCompleted, 2);
   assert.equal(api.getAll().quizBestScore, 5);
+});
+
+test('存档中的异常评分、文本和 ID 被限定在安全范围', () => {
+  const { api } = load(JSON.stringify({
+    favorites: ['a', 'a', 1, null, {}, 'b'],
+    notes: {
+      ok: { rating: 4, text: 'x' },
+      huge: { rating: 1e9, text: 'y' },
+      negative: { rating: -3, text: 'z' },
+      text: { rating: 'abc', text: 5 },
+      empty: { rating: 0, text: '' },
+      long: { rating: 1, text: 'a'.repeat(5000) },
+      str: 'oops'
+    }
+  }));
+  assert.equal(api.getAll().favorites.join(), 'a,b');
+  const notes = api.getAll().notes;
+  assert.equal(notes.ok.rating, 4);
+  assert.equal(notes.huge.rating, 5);
+  assert.equal(notes.negative.rating, 0);
+  assert.equal(notes.text, undefined);
+  assert.equal(notes.empty, undefined);
+  assert.equal(notes.long.text.length, 2000);
+  assert.equal(notes.str, undefined);
+});
+
+test('导入备份时同样清洗，并与现有数据合并', () => {
+  const { api } = load();
+  api.toggleFavorite('mine');
+  api.importBackupJson(JSON.stringify({
+    data: { favorites: ['theirs', 5], notes: { t: { rating: 99, text: 'hi' }, __proto__: { rating: 1, text: 'p' } } }
+  }));
+  assert.equal(api.getAll().favorites.join(), 'theirs,mine');
+  assert.equal(api.getNote('t').rating, 5);
+  assert.equal(Object.keys(api.getAll().notes).join(), 't');
+  assert.throws(() => api.importBackupJson('123'));
 });
