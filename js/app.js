@@ -616,11 +616,11 @@
 
   function renderExhibitions() {
     exhibitRow.innerHTML = exhibits.map((exhibit, i) => `
-      <button type="button" class="exhibit" data-exhibit="${exhibit.id}" aria-expanded="false"
+      <button type="button" class="exhibit" data-exhibit="${escapeHtml(exhibit.id)}" aria-expanded="false"
         aria-controls="exhibitPanel" style="--x:${i % 3 * 50}%;--y:${i < 3 ? 0 : 100}%">
         <span class="exhibit-art" aria-hidden="true"></span>
-        <span class="exhibit-name">${exhibit.title}</span>
-        <span class="exhibit-number">0${i + 1}</span>
+        <span class="exhibit-name">${escapeHtml(exhibit.title)}</span>
+        <span class="exhibit-number">${String(i + 1).padStart(2, '0')}</span>
       </button>`).join('');
 
     exhibitRow.addEventListener('click', (e) => {
@@ -636,17 +636,17 @@
       exhibitPanel.dataset.id = exhibit.id;
       exhibitPanel.innerHTML = `
         <div class="exhibit-head">
-          <div><strong>${exhibit.title}</strong>　${exhibit.note}</div>
+          <div><strong>${escapeHtml(exhibit.title)}</strong>　${escapeHtml(exhibit.note)}</div>
           <div class="exhibit-actions">
             <button type="button" class="btn btn-secondary btn-sm" data-tour-compare>对比四款代表茶</button>
-            <button type="button" class="btn btn-primary btn-sm" data-tour-table>定制「${exhibit.scene}」</button>
+            <button type="button" class="btn btn-primary btn-sm" data-tour-table>定制「${escapeHtml(exhibit.scene)}」</button>
           </div>
         </div>
         <div class="exhibit-teas">${exhibit.teaIds.map(id => {
           const tea = getTeaById(id);
-          return `<button type="button" data-tour-tea="${id}">
+          return `<button type="button" data-tour-tea="${escapeHtml(id)}">
             ${renderLiquorCup(tea, 'sm')}
-            <span><strong>${tea.name}</strong><small>配 ${tea.pairings[0].name}</small></span>
+            <span><strong>${escapeHtml(tea.name)}</strong><small>配 ${escapeHtml(tea.pairings[0].name)}</small></span>
           </button>`;
         }).join('')}</div>`;
       exhibitPanel.scrollIntoView({ block: 'nearest' });
