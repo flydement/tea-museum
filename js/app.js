@@ -2707,13 +2707,19 @@
       renderCompareDock();
       bindEvents();
       applyHashRoute();
+      document.body.classList.add('is-ready');
       return;
     }
+    // 特展和光谱墙在分类条上方，必须首绘前渲染，否则分类条会被推下去（CLS）
+    renderExhibitions();
+    renderLiquorSpectrum();
     renderCategories();
     renderGallery();
     bindEvents();
     applyHashRoute();
-    runIdle([populateFilterOptions, renderRegionBar, renderCompareDock, renderExhibitions, renderLiquorSpectrum]);
+    // 首次渲染完成。idle 批次里的区块（筛选面板、产区条）在 is-ready 之前不可见，不产生布局偏移
+    document.body.classList.add('is-ready');
+    runIdle([populateFilterOptions, renderRegionBar, renderCompareDock]);
   }
 
   init();
