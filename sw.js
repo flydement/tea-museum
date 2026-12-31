@@ -1,5 +1,5 @@
-/* 清茗志 · Service Worker：预缓存核心文件，页面与脚本优先走网络（保证更新），失败回退缓存。 */
-const CACHE = 'tea-museum-v10';
+/* 清茗志 · Service Worker：预缓存核心文件，图片缓存优先；页面、脚本、样式、数据网络优先，失败回退缓存，避免新旧脚本混用。 */
+const CACHE = 'tea-museum-v11';
 const CORE = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './assets/favicon.svg', './assets/hero-tea.webp', './assets/exhibitions.webp',
@@ -9,7 +9,12 @@ const CORE = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  // cache:'reload' 绕过浏览器 HTTP 缓存，保证预缓存的是最新文件
+  event.waitUntil(
+    caches.open(CACHE)
+      .then((cache) => Promise.all(CORE.map((url) => cache.add(new Request(url, { cache: 'reload' })))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -20,18 +25,30 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function store(request, response) {
+  // 带查询串的变体不入缓存；写入失败（配额等）静默忽略
+  if (!response.ok || new URL(request.url).search) return;
+  const copy = response.clone();
+  caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
+
+  if (request.destination === 'image') {
+    event.respondWith(
+      caches.match(request).then((hit) => hit || fetch(request).then((res) => { store(request, res); return res; }))
+    );
+    return;
+  }
+
   event.respondWith(
     fetch(request)
-      .then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      })
-      .catch(() => caches.match(request).then((hit) => hit || caches.match('./index.html')))
+      .then((response) => { store(request, response); return response; })
+      .catch(() => caches.match(request).then((hit) => {
+        if (hit) return hit;
+        return request.mode === 'navigate' ? caches.match('./index.html') : Response.error();
+      }))
   );
 });
