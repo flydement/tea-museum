@@ -3,6 +3,8 @@ const CACHE = 'tea-museum-v11';
 const CORE = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './assets/favicon.svg', './assets/hero-tea.webp', './assets/exhibitions.webp',
+  './assets/hero-tea-640.webp', './assets/hero-tea-960.webp', './assets/icon-192.png', './assets/icon-512.png',
+  './assets/icon-maskable-512.png', './assets/apple-touch-icon.png',
   './js/utils.js', './js/tea-data.js', './js/tea-data-extra.js', './js/tea-data-v4.js',
   './js/tea-data-v5.js', './js/tea-data-v6.js', './js/tea-data-v7.js', './js/tea-data-v8.js', './js/storage.js', './js/charts.js',
   './js/brew-timer.js', './js/tea-table.js', './js/tea-logic.js', './js/a11y.js', './js/app.js', './js/pwa.js'
@@ -20,7 +22,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('tea-museum-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

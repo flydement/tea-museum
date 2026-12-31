@@ -31,7 +31,11 @@ test('js/ 下没有 index.html 未加载的孤儿文件', () => {
   }
 });
 
-test('CACHE 为 v11 且 install 使用 cache:reload', () => {
-  assert.match(sw, /const CACHE = 'tea-museum-v11'/);
+test('CACHE 形如 tea-museum-vN 且 install 使用 cache:reload', () => {
+  assert.match(sw.match(/const CACHE = '([^']+)'/)[1], /^tea-museum-v\d+$/);
   assert.match(sw, /cache:\s*'reload'/);
+});
+
+test('activate 只清理 tea-museum- 前缀的旧缓存（同源还有别的项目页）', () => {
+  assert.match(sw, /k\.startsWith\('tea-museum-'\) && k !== CACHE/);
 });

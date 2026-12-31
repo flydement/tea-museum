@@ -1155,6 +1155,8 @@
       btn.setAttribute('aria-selected', String(on));
     });
 
+    els.myListGrid.setAttribute('aria-labelledby', { favorites: 'journalTabFavorites', tasted: 'journalTabTasted', notes: 'journalTabNotes' }[state.journalTab] || 'journalTabFavorites');
+
     let list = [];
     if (state.journalTab === 'favorites') list = TEAS.filter((t) => user.favorites.includes(t.id));
     else if (state.journalTab === 'tasted') list = TEAS.filter((t) => user.tasted.includes(t.id));

@@ -1,6 +1,6 @@
 {
   "name": "tea-museum",
-  "version": "7.0.0",
+  "version": "8.0.0",
   "private": true,
   "description": "清茗志 · 全球茶文化展示馆（无构建静态站点）",
   "scripts": {

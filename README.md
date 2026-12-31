@@ -74,4 +74,7 @@ node --test tests/*.test.js
 - `js/tea-data*.js`：馆藏数据，按版本依次追加到 `window.TEA_LIBRARY`。
 - `js/a11y.js`：弹窗焦点限制、背景 `inert`、关闭后还原焦点。
 - `js/pwa.js`、`sw.js`、`manifest.webmanifest`：通过 http(s) 访问时可安装并离线使用。
+- `404.html`、`sitemap.xml`：404 页与站点地图。
+- `assets/`：`hero-tea-640.webp`、`hero-tea-960.webp`（首页主图响应式候选）、`icon-192.png`、`icon-512.png`、`icon-maskable-512.png`、`apple-touch-icon.png`（PWA 与 iOS 图标）、`og-cover.jpg`（分享封面）。
+- `tests/`：各模块测试；`tests/fixtures/` 存放测试夹具（如旧版存储快照 `storage-9243e42.js`）。
 - 新增脚本时，要同时在 `index.html` 引用（加 `defer`），并加入 `sw.js` 的 `CORE` 清单，测试会检查这两处。
