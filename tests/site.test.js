@@ -19,8 +19,16 @@ test('页面脚本全部存在且使用 defer', () => {
   }
 });
 
-test('页面引用的本地资源都存在', () => {
-  const refs = [...html.matchAll(/(?:href|src|srcset)="\.\/([^"#?]+)"/g)].map((m) => m[1]);
+test('页面引用的本地资源都存在（srcset / imagesrcset 逐个候选检查）', () => {
+  const refs = [];
+  for (const m of html.matchAll(/\b(href|src|srcset|imagesrcset)="([^"]+)"/g)) {
+    const candidates = /srcset$/.test(m[1]) ? m[2].split(',') : [m[2]];
+    for (const c of candidates) {
+      const url = c.trim().split(/\s+/)[0];
+      if (url.startsWith('./')) refs.push(url.slice(2).replace(/[#?].*$/, ''));
+    }
+  }
+  assert.ok(refs.includes('assets/hero-tea-640.webp') && refs.includes('assets/hero-tea-960.webp') && refs.includes('assets/hero-tea.webp'));
   for (const ref of refs) assert.ok(existsSync(join(root, ref)), ref);
 });
 
@@ -73,7 +81,88 @@ test('README 与 meta 描述中的馆藏数字与数据一致', () => {
   assert.ok(desc.includes(`${counts.pastries} 款茶点`), 'meta description 茶点数');
   assert.ok(desc.includes(`${counts.pairings} 组精选搭配`), 'meta description 搭配数');
   const readme = read('README.md');
+  const manifest = JSON.parse(read('manifest.webmanifest'));
+  assert.ok(manifest.description.includes(`${counts.teas} 款茶饮`), 'manifest 茶数');
+  assert.ok(manifest.description.includes(`${counts.pastries} 款茶点`), 'manifest 茶点数');
+  assert.ok(manifest.description.includes(`${counts.pairings} 组搭配`), 'manifest 搭配数');
   assert.match(readme, new RegExp(`茶品档案[\\d |]*\\| ${counts.teas} \\|`));
   assert.match(readme, new RegExp(`茶点名称[\\d |]*\\| ${counts.pastries} \\|`));
   assert.match(readme, new RegExp(`茶与茶点搭配[\\d |]*\\| ${counts.pairings} \\|`));
+});
+
+const pngSize = (f) => {
+  const b = readFileSync(join(root, f));
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+};
+
+test('manifest 图标：192/512 PNG、maskable、apple-touch-icon 尺寸正确', () => {
+  const m = JSON.parse(read('manifest.webmanifest'));
+  const pick = (size, purpose) => m.icons.find((i) => i.sizes === size && i.purpose === purpose && i.type === 'image/png');
+  for (const [size, purpose] of [['192x192', 'any'], ['512x512', 'any'], ['512x512', 'maskable']]) {
+    const icon = pick(size, purpose);
+    assert.ok(icon, `${size} ${purpose}`);
+    assert.deepEqual(pngSize(icon.src), size.split('x').map(Number), icon.src);
+  }
+  assert.match(html, /<link rel="apple-touch-icon" href="\.\/assets\/apple-touch-icon\.png"/);
+  assert.deepEqual(pngSize('assets/apple-touch-icon.png'), [180, 180]);
+  assert.match(html, /<link rel="manifest" href="\.\/manifest\.webmanifest"/);
+});
+
+test('社交分享：og-cover 为 1200x630 并带 og/twitter 标签', () => {
+  const b = readFileSync(join(root, 'assets/og-cover.jpg'));
+  let i = 2, w, h;
+  while (i < b.length) {
+    const marker = b[i + 1];
+    if (marker >= 0xc0 && marker <= 0xc2) { h = b.readUInt16BE(i + 5); w = b.readUInt16BE(i + 7); break; }
+    i += 2 + b.readUInt16BE(i + 2);
+  }
+  assert.deepEqual([w, h], [1200, 630]);
+  for (const re of [/og:image:width" content="1200"/, /og:image:height" content="630"/, /og:image:alt" content="[^"]+"/,
+    /twitter:card" content="summary_large_image"/, /twitter:image" content="[^"]*og-cover\.jpg"/, /og:image" content="[^"]*og-cover\.jpg"/]) {
+    assert.match(html, re);
+  }
+});
+
+test('hero 图：srcset 候选与 preload 的 imagesrcset 一致', () => {
+  const srcset = html.match(/<source srcset="([^"]+)"/)[1];
+  const preload = html.match(/<link rel="preload"[^>]*imagesrcset="([^"]+)"/)[1];
+  assert.equal(srcset, preload);
+  assert.match(html, /<link rel="preload"[^>]*imagesizes="[^"]+"/);
+});
+
+test('CSP meta：script-src 仅 self，页面无内联脚本与 on* 处理器', () => {
+  const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+  assert.match(csp, /(^|; )script-src 'self'(;|$)/);
+  assert.match(csp, /object-src 'none'/);
+  assert.match(csp, /base-uri 'none'/);
+  assert.doesNotMatch(csp, /unsafe-eval|script-src[^;]*unsafe-inline/);
+  assert.doesNotMatch(html, /\son[a-z]+\s*=\s*"/i);
+  // 只有 JSON-LD 数据块可以带内容；type 非 JS 的数据块不执行，所以不违反 script-src 'self'。
+  for (const m of html.matchAll(/<script\b([^>]*)>([^<]+)<\/script>/g)) {
+    assert.match(m[1], /type="application\/ld\+json"/);
+  }
+});
+
+test('JSON-LD：恰好一个 WebSite 块且可解析', () => {
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)];
+  assert.equal(blocks.length, 1);
+  const data = JSON.parse(blocks[0][1]);
+  assert.equal(data['@type'], 'WebSite');
+});
+
+test('无障碍标记：手账 tab、初始 aria-pressed/aria-current、h1 标题、可见文字入名称', () => {
+  const tabs = [...html.matchAll(/<button[^>]*data-journal-tab="[^"]+"[^>]*>/g)].map((m) => m[0]);
+  assert.equal(tabs.length, 3);
+  for (const t of tabs) assert.match(t, /role="tab"[^>]*aria-selected="(true|false)"[^>]*aria-controls="myListGrid"/);
+  assert.match(html, /id="myListGrid"[^>]*role="tabpanel"/);
+  assert.match(html, /id="journalSubtabs" role="tablist"/);
+  for (const m of html.matchAll(/<button[^>]*class="quick-pill"[^>]*>/g)) assert.match(m[0], /aria-pressed="false"/);
+  assert.match(html, /id="navGallery"[^>]*aria-current="page"/);
+  assert.match(html, /class="mobile-tab is-active" data-mobile-view="gallery" aria-current="page"/);
+  for (const id of ['pastryViewTitle', 'compareViewTitle', 'myListViewTitle']) {
+    assert.match(html, new RegExp(`<h1 [^>]*id="${id}" tabindex="-1"`));
+  }
+  assert.match(html, /id="brandLink" aria-label="清茗志[^"]*"/);
+  assert.match(html, /id="openCmdBtn"[^>]*aria-label="⌘K[^"]*"/);
+  assert.match(html, /id="themeToggleBtn"[^>]*aria-label="青瓷主题，点按切换"/);
 });

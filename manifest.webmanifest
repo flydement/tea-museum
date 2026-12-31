@@ -1,7 +1,7 @@
 {
   "name": "清茗志 · 全球茶文化与茶点搭配展示馆",
   "short_name": "清茗志",
-  "description": "136 款茶饮、283 款茶点与 380 组搭配的离线茶文化图鉴。",
+  "description": "168 款茶饮、347 款茶点与 508 组搭配的离线茶文化图鉴。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
@@ -9,6 +9,29 @@
   "background_color": "#f6f8f3",
   "theme_color": "#f6f8f3",
   "icons": [
-    { "src": "./assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

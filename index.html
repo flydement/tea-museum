@@ -5,25 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f6f8f3" id="themeColorMeta" />
   <title>清茗志 · 全球茶文化与茶点搭配展示馆</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="description" content="全球茶叶展示库与茶点搭配指南：收录 168 款茶饮、347 款茶点与 508 组精选搭配，横跨全球 11 个地区，提供茶汤光谱墙、五维风味雷达图、交互冲泡计时与克重换算、20 场景定制茶席生成器、智能荐茶向导、逆向茶点图鉴与个人品茗手账。" />
   <link rel="canonical" href="https://flydement.github.io/tea-museum/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="清茗志" />
   <meta property="og:title" content="清茗志 · 全球茶文化与茶点搭配展示馆" />
   <meta property="og:description" content="168 款茶饮、347 款茶点、508 组搭配，含冲泡计时、茶席生成器与品茗手账。" />
-  <meta property="og:image" content="https://flydement.github.io/tea-museum/assets/hero-tea.jpg" />
+  <meta property="og:image" content="https://flydement.github.io/tea-museum/assets/og-cover.jpg" />
   <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="阳光洒满原木茶桌，摆放青瓷盖碗、公道杯与各色茶汤品茗杯的茶席" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://flydement.github.io/tea-museum/assets/og-cover.jpg" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
-  <link rel="preload" as="image" href="./assets/hero-tea.webp" type="image/webp" fetchpriority="high" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preload" as="image" href="./assets/hero-tea.webp" imagesrcset="./assets/hero-tea-640.webp 640w, ./assets/hero-tea-960.webp 960w, ./assets/hero-tea.webp 1344w" imagesizes="(max-width: 760px) 100vw, 50vw" type="image/webp" fetchpriority="high" />
   <link rel="stylesheet" href="./styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"清茗志","alternateName":"World Tea Atlas","url":"https://flydement.github.io/tea-museum/","inLanguage":"zh-CN","description":"全球茶叶展示库与茶点搭配指南，含冲泡计时、茶席生成器与个人品茗手账。"}</script>
 </head>
 <body>
   <a class="skip-link" href="#mainContent">跳到主要内容</a>
   <!-- 顶部导航 -->
   <header class="site-header" id="siteHeader">
     <div class="container header-inner">
-      <a href="#gallery" class="brand" id="brandLink" aria-label="清茗志首页">
+      <a href="#gallery" class="brand" id="brandLink" aria-label="清茗志 World Tea Atlas 首页">
         <img src="./assets/favicon.svg" alt="" class="brand-icon" width="34" height="34" />
         <div class="brand-text">
           <span class="brand-title">清茗志</span>
@@ -32,7 +40,7 @@
       </a>
 
       <nav class="primary-nav" aria-label="主视图切换">
-        <button type="button" class="nav-tab is-active" id="navGallery" data-view="gallery">
+        <button type="button" class="nav-tab is-active" id="navGallery" data-view="gallery" aria-current="page">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="3" y="3" width="7" height="7" rx="1.5" />
             <rect x="14" y="3" width="7" height="7" rx="1.5" />
@@ -67,14 +75,14 @@
       </nav>
 
       <div class="header-utils">
-        <button type="button" class="util-btn" id="openCmdBtn" title="全局快捷检索 (⌘K / Ctrl+K)" aria-label="打开全局快捷检索">
+        <button type="button" class="util-btn" id="openCmdBtn" title="全局快捷检索 (⌘K / Ctrl+K)" aria-label="⌘K 打开全局快捷检索">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <line x1="16.65" y1="16.65" x2="21" y2="21" />
           </svg>
           <span class="util-kbd">⌘K</span>
         </button>
-        <button type="button" class="util-btn" id="themeToggleBtn" title="切换茶室主题（清晨青瓷 / 宣纸暖茶 / 夜读乌龙）" aria-label="切换页面主题">
+        <button type="button" class="util-btn" id="themeToggleBtn" title="切换茶室主题（清晨青瓷 / 宣纸暖茶 / 夜读乌龙）" aria-label="青瓷主题，点按切换">
           <span id="themeIcon">🌿</span>
           <span class="util-label" id="themeLabel">青瓷</span>
         </button>
@@ -121,7 +129,7 @@
         <div class="hero-visual">
           <figure class="hero-figure">
             <picture>
-              <source srcset="./assets/hero-tea.webp" type="image/webp" />
+              <source srcset="./assets/hero-tea-640.webp 640w, ./assets/hero-tea-960.webp 960w, ./assets/hero-tea.webp 1344w" sizes="(max-width: 760px) 100vw, 50vw" type="image/webp" />
               <img src="./assets/hero-tea.jpg" width="1344" height="756" fetchpriority="high" alt="阳光洒满原木茶桌，摆放青瓷盖碗、公道杯倾倒茶汤、各色茶汤品茗杯与和菓子、司康茶点" loading="eager" />
             </picture>
           </figure>
@@ -226,13 +234,13 @@
           <!-- 一键快捷筛选胶囊 -->
           <div class="quick-filter-row" id="quickFilterRow" aria-label="快捷筛选">
             <span class="quick-filter-label">快捷直达：</span>
-            <button type="button" class="quick-pill" data-quick="new">新入馆</button>
-            <button type="button" class="quick-pill" data-quick="caffeine-free">🌙 无咖啡因</button>
-            <button type="button" class="quick-pill" data-quick="cold-brew">🧊 适合冷泡</button>
-            <button type="button" class="quick-pill" data-quick="beginner">🌱 新手友好</button>
-            <button type="button" class="quick-pill" data-quick="digestive">🍽️ 餐后解腻</button>
-            <button type="button" class="quick-pill" data-quick="boil">🫖 适合煮饮</button>
-            <button type="button" class="quick-pill" data-quick="favorites">♥ 仅看收藏</button>
+            <button type="button" class="quick-pill" data-quick="new" aria-pressed="false">新入馆</button>
+            <button type="button" class="quick-pill" data-quick="caffeine-free" aria-pressed="false">🌙 无咖啡因</button>
+            <button type="button" class="quick-pill" data-quick="cold-brew" aria-pressed="false">🧊 适合冷泡</button>
+            <button type="button" class="quick-pill" data-quick="beginner" aria-pressed="false">🌱 新手友好</button>
+            <button type="button" class="quick-pill" data-quick="digestive" aria-pressed="false">🍽️ 餐后解腻</button>
+            <button type="button" class="quick-pill" data-quick="boil" aria-pressed="false">🫖 适合煮饮</button>
+            <button type="button" class="quick-pill" data-quick="favorites" aria-pressed="false">♥ 仅看收藏</button>
           </div>
 
           <div class="filter-selects" id="filterSelects">
@@ -319,7 +327,7 @@
         <div class="compare-header">
           <div>
             <p class="section-eyebrow">PASTRY &amp; TEA SNACK ATLAS</p>
-            <h2 class="section-title">茶点图鉴 · 以点寻茶</h2>
+            <h1 class="section-title" id="pastryViewTitle" tabindex="-1">茶点图鉴 · 以点寻茶</h1>
             <p class="section-desc">从 <strong id="pastryTotal"></strong> 款茶点中选一味，看看同一口点心配不同的茶，会有什么变化。</p>
           </div>
           <div class="compare-header-actions">
@@ -374,11 +382,11 @@
           <div class="quick-filter-row pastry-principle-row" id="pastryPrincipleRow" aria-label="按搭配原理快捷筛选">
             <button type="button" class="quick-pill" id="sharedOnly" aria-pressed="false">一味多茶</button>
             <span class="quick-filter-label">搭配逻辑：</span>
-            <button type="button" class="quick-pill" data-pastry-principle="解腻">🍋 解腻清爽</button>
-            <button type="button" class="quick-pill" data-pastry-principle="共振">✨ 香气共振</button>
-            <button type="button" class="quick-pill" data-pastry-principle="平衡">⚖️ 甜鲜平衡</button>
-            <button type="button" class="quick-pill" data-pastry-principle="风土">🌍 地域风土</button>
-            <button type="button" class="quick-pill" data-pastry-principle="提">🌟 提亮鲜韵</button>
+            <button type="button" class="quick-pill" data-pastry-principle="解腻" aria-pressed="false">🍋 解腻清爽</button>
+            <button type="button" class="quick-pill" data-pastry-principle="共振" aria-pressed="false">✨ 香气共振</button>
+            <button type="button" class="quick-pill" data-pastry-principle="平衡" aria-pressed="false">⚖️ 甜鲜平衡</button>
+            <button type="button" class="quick-pill" data-pastry-principle="风土" aria-pressed="false">🌍 地域风土</button>
+            <button type="button" class="quick-pill" data-pastry-principle="提" aria-pressed="false">🌟 提亮鲜韵</button>
           </div>
           <div class="filter-meta-row">
             <div class="result-summary" role="status">共匹配 <strong id="pastryResultCount">0</strong> 款茶点</div>
@@ -397,7 +405,7 @@
         <div class="compare-header">
           <div>
             <p class="section-eyebrow">SIDE-BY-SIDE PAIRING COMPARISON</p>
-            <h2 class="section-title">茶与点心搭配对比台</h2>
+            <h1 class="section-title" id="compareViewTitle" tabindex="-1">茶与点心搭配对比台</h1>
             <p class="section-desc">横向比较最多 4 款茶品的五维风味光谱、冲泡参数与精选茶点搭配，支持高亮差异行与一键生成分享链接。</p>
           </div>
           <div class="compare-header-actions">
@@ -450,7 +458,7 @@
         <div class="compare-header">
           <div>
             <p class="section-eyebrow">PERSONAL TEA JOURNAL</p>
-            <h2 class="section-title">我的茶单与品茗手账</h2>
+            <h1 class="section-title" id="myListViewTitle" tabindex="-1">我的茶单与品茗手账</h1>
             <p class="section-desc">记录你收藏的心仪茶品、已品鉴打卡进度、茶艺进阶徽章与个人风味笔记，支持 JSON 导出与恢复。</p>
           </div>
           <div class="compare-header-actions">
@@ -464,13 +472,13 @@
 
         <div class="journal-stats-card" id="journalStatsCard"></div>
 
-        <div class="journal-subtabs" id="journalSubtabs" role="tablist">
-          <button type="button" class="category-pill is-active" data-journal-tab="favorites">♥ 我的收藏</button>
-          <button type="button" class="category-pill" data-journal-tab="tasted">✓ 已品鉴打卡</button>
-          <button type="button" class="category-pill" data-journal-tab="notes">📝 品茗笔记</button>
+        <div class="journal-subtabs" id="journalSubtabs" role="tablist" aria-label="手账分类">
+          <button type="button" class="category-pill is-active" role="tab" id="journalTabFavorites" aria-selected="true" aria-controls="myListGrid" data-journal-tab="favorites">♥ 我的收藏</button>
+          <button type="button" class="category-pill" role="tab" id="journalTabTasted" aria-selected="false" aria-controls="myListGrid" data-journal-tab="tasted">✓ 已品鉴打卡</button>
+          <button type="button" class="category-pill" role="tab" id="journalTabNotes" aria-selected="false" aria-controls="myListGrid" data-journal-tab="notes">📝 品茗笔记</button>
         </div>
 
-        <div class="tea-grid" id="myListGrid"></div>
+        <div class="tea-grid" id="myListGrid" role="tabpanel" aria-labelledby="journalTabFavorites"></div>
       </div>
     </section>
   </main>
@@ -574,7 +582,7 @@
 
   <!-- 移动端底部常驻导航栏 (<= 760px 显示) -->
   <nav class="mobile-tab-bar" id="mobileTabBar" aria-label="移动端底部导航">
-    <button type="button" class="mobile-tab is-active" data-mobile-view="gallery">
+    <button type="button" class="mobile-tab is-active" data-mobile-view="gallery" aria-current="page">
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <rect x="3" y="3" width="7" height="7" rx="1.5" />
         <rect x="14" y="3" width="7" height="7" rx="1.5" />
