@@ -28,7 +28,7 @@ test('页面引用的本地资源都存在（srcset / imagesrcset 逐个候选�
       if (url.startsWith('./')) refs.push(url.slice(2).replace(/[#?].*$/, ''));
     }
   }
-  assert.ok(refs.includes('assets/hero-tea-640.webp') && refs.includes('assets/hero-tea.webp'));
+  assert.ok(refs.includes('assets/hero-tea-640.webp') && refs.includes('assets/hero-tea-960.webp') && refs.includes('assets/hero-tea.webp'));
   for (const ref of refs) assert.ok(existsSync(join(root, ref)), ref);
 });
 
