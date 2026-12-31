@@ -86,3 +86,22 @@ test('特展、预设引用的茶品都存在，每款特展茶只属于一场�
   const presetIds = window.COMPARISON_PRESETS.map((p) => p.id);
   assert.equal(new Set(presetIds).size, presetIds.length, '预设 ID 重复');
 });
+
+test('A3-08：enName 全库唯一（不分大小写）', () => {
+  const seen = new Map();
+  const dup = [];
+  for (const t of teas) {
+    const k = t.enName.trim().toLowerCase();
+    if (seen.has(k)) dup.push(`${seen.get(k)} / ${t.id}`);
+    seen.set(k, t.id);
+  }
+  assert.equal(dup.join('\n'), '');
+  assert.ok(teas.some((t) => t.id === 'liubao-dark') && teas.some((t) => t.id === 'guangxi-liubao'));
+});
+
+test('A3-09：数据文件里的茶点类型已是规范值，不含旧别名', () => {
+  const aliases = ['中式茶点', '西式甜点', '和菓子', '咸口点心', '乳酪轻食', '坚果蜜饯', '香料与地域茶点'];
+  const raw = new Set(teas.flatMap((t) => t.pairings.map((p) => p.type)));
+  assert.deepEqual(aliases.filter((a) => raw.has(a)), []);
+  assert.equal(raw.size, 12);
+});

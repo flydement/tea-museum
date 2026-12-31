@@ -19,7 +19,7 @@
     { stroke: '#9b446c', fill: 'rgba(155, 68, 108, 0.20)' }
   ];
 
-  const { escapeHtml } = window.TeaUtils;
+  const { escapeHtml, safeColor } = window.TeaUtils;
 
   function polarToCartesian(cx, cy, radius, angleIndex, total) {
     const angle = (Math.PI * 2 * angleIndex) / total - Math.PI / 2;
@@ -62,7 +62,7 @@
     renderLiquorCup(tea, sizeClass = '') {
       return `
         <div class="liquor-cup ${sizeClass}" title="茶汤色泽：${escapeHtml(tea.liquorName)}">
-          <div class="liquor-fill" style="background: radial-gradient(circle at 38% 35%, ${tea.liquorRim} 0%, ${tea.liquorColor} 78%);"></div>
+          <div class="liquor-fill" style="background: radial-gradient(circle at 38% 35%, ${safeColor(tea.liquorRim)} 0%, ${safeColor(tea.liquorColor)} 78%);"></div>
         </div>
       `;
     },
@@ -76,7 +76,7 @@
       const dots = AXES.map((axis, idx) => {
         const val = Math.max(0.5, Math.min(5, Number((tea.flavorRadar && tea.flavorRadar[axis.key]) || 3)));
         const pt = polarToCartesian(cx, cy, (val / 5) * maxR, idx, AXES.length);
-        return `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.5" fill="${tea.liquorColor}" stroke="#2e6e48" stroke-width="1.5" />`;
+        return `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.5" fill="${safeColor(tea.liquorColor)}" stroke="#2e6e48" stroke-width="1.5" />`;
       }).join('');
 
       const bars = AXES.map((axis) => {

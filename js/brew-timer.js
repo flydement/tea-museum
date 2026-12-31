@@ -206,7 +206,7 @@
             <div class="timer-header-row">
               <div>
                 <h4 class="timer-title">交互冲泡计时器</h4>
-                <p class="timer-status" id="brewTimerStatus">点击开始，跟随建议秒数精准出汤</p>
+                <p class="timer-status" id="brewTimerStatus" role="status" aria-live="polite">点击开始，跟随建议秒数精准出汤</p>
               </div>
               <button type="button" class="timer-mute-btn" id="brewTimerMuteBtn" title="${muted ? '取消静音' : '静音提示音'}">
                 ${muted ? '🔇 已静音' : '🔔 提示音'}
