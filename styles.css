@@ -12,14 +12,14 @@
 
   --ink-primary: #1d2b22;
   --ink-secondary: #4e6155;
-  --ink-muted: #607366;
+  --ink-muted: #566a5b;
 
   --brand: #2e6e48;
   --brand-hover: #225637;
   --brand-soft: #e8f3ec;
   --brand-border: #c5decb;
 
-  --amber: #b36422;
+  --amber: #9c561a;
   --amber-soft: #fcf1e4;
   --amber-border: #edd3b4;
 
@@ -163,7 +163,7 @@ code {
 }
 
 .brand-sub {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -223,7 +223,7 @@ code {
   border-radius: var(--radius-pill);
   background: var(--brand);
   color: #ffffff;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -304,7 +304,7 @@ code {
 .hero-eyebrow,
 .section-eyebrow {
   margin: 0 0 10px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -442,7 +442,7 @@ code {
 }
 
 .category-pill .pill-count {
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 1px 7px;
   border-radius: var(--radius-pill);
   background: rgba(30, 56, 38, 0.08);
@@ -450,8 +450,13 @@ code {
 }
 
 .category-pill.is-active .pill-count {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.26);
   color: #ffffff;
+}
+
+[data-theme="night"] .category-pill.is-active .pill-count {
+  background: rgba(16, 36, 25, 0.14);
+  color: #102419;
 }
 
 .category-hint {
@@ -575,7 +580,7 @@ code {
   border-radius: var(--radius-pill);
   background: var(--brand);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* 一键快捷筛选胶囊 */
@@ -786,15 +791,15 @@ code {
 
 .cat-绿茶 { background: #e8f5ec; color: #286e42; }
 .cat-白茶 { background: #eff3ee; color: #586958; }
-.cat-黄茶 { background: #fbf4dd; color: #946f19; }
-.cat-乌龙茶 { background: #fcf0e3; color: #a75c20; }
+.cat-黄茶 { background: #fbf4dd; color: #7f5e0f; }
+.cat-乌龙茶 { background: #fcf0e3; color: #96501a; }
 .cat-红茶 { background: #fbeae7; color: #9c3d30; }
 .cat-黑茶 { background: #f3ebe6; color: #684634; }
 .cat-花茶与调香 { background: #f8ebf2; color: #94446f; }
 .cat-草本与地域特色 { background: #e8f3f5; color: #2b6872; }
 
 .tasted-pill {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
@@ -898,7 +903,7 @@ code {
 }
 
 .liquor-label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
   white-space: nowrap;
 }
@@ -941,7 +946,7 @@ code {
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
   color: var(--ink-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .taste-tag-cold {
@@ -968,7 +973,7 @@ code {
 }
 
 .spec-mini-label {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -1000,13 +1005,13 @@ code {
 }
 
 .pairing-kicker {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--amber);
 }
 
 .pairing-principle {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 1px 8px;
   border-radius: var(--radius-pill);
@@ -1023,7 +1028,7 @@ code {
 }
 
 .pairing-extra-count {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--amber);
   margin-left: 6px;
@@ -1183,7 +1188,7 @@ code {
 }
 
 .pastry-attr-pill {
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 2px 9px;
   border-radius: var(--radius-pill);
   background: var(--bg-page);
@@ -1206,7 +1211,7 @@ code {
 
 .pastry-paired-label {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-muted);
   margin-bottom: 8px;
@@ -1513,7 +1518,7 @@ code {
 }
 
 .radar-axis-label {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   fill: var(--ink-secondary);
 }
@@ -1574,7 +1579,7 @@ code {
 
 .brew-param-label {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-secondary);
   margin-bottom: 2px;
 }
@@ -1643,7 +1648,7 @@ code {
 }
 
 .timer-sub-tag {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   margin-top: 2px;
   text-align: center;
@@ -1697,7 +1702,7 @@ code {
   border: 1px solid var(--border-medium);
   background: var(--bg-surface);
   color: var(--ink-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .timer-infusion-pill.is-active {
@@ -1805,7 +1810,7 @@ code {
 }
 
 .pairing-tag {
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
   background: #ffffff;
@@ -1995,7 +2000,7 @@ code {
 }
 
 .sommelier-match {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--brand);
   background: var(--brand-soft);
@@ -2697,7 +2702,7 @@ code {
 
   .hero-eyebrow {
     letter-spacing: 0.1em;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .hero-desc {
@@ -2814,7 +2819,7 @@ code {
 
   --ink-primary: #2d241c;
   --ink-secondary: #5c4d3e;
-  --ink-muted: #847463;
+  --ink-muted: #6b5b4a;
 
   --brand: #7d4e24;
   --brand-hover: #623c1a;
@@ -2839,7 +2844,7 @@ code {
 
   --ink-primary: #e7efe9;
   --ink-secondary: #b4c5ba;
-  --ink-muted: #83978b;
+  --ink-muted: #97aa9e;
 
   --brand: #5eb884;
   --brand-hover: #73ca97;
@@ -2962,7 +2967,7 @@ code {
   background: var(--bg-subtle);
   border: 1px solid var(--border-medium);
   color: var(--ink-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -3256,7 +3261,7 @@ code {
 
 .cmd-group-title {
   padding: 6px 10px 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-muted);
   letter-spacing: 0.04em;
@@ -3473,7 +3478,7 @@ button,
     border-radius: 12px;
     background: transparent;
     color: var(--ink-muted);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     transition: color 0.18s ease, background-color 0.18s ease, transform 0.12s ease;
   }
@@ -3508,7 +3513,7 @@ button,
     border-radius: var(--radius-pill);
     background: var(--brand);
     color: #ffffff;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
@@ -3705,9 +3710,13 @@ button,
 }
 
 .region-pill .pill-count {
-  font-size: 11px;
-  opacity: 0.78;
+  font-size: 12px;
+  color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
+}
+
+.region-pill.is-active .pill-count {
+  color: inherit;
 }
 
 /* 可点击风味标签 */
@@ -3800,7 +3809,7 @@ button,
   border: 1px solid var(--amber-border);
   background: var(--bg-surface);
   color: var(--amber);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   transition: all 0.16s ease;
 }
@@ -3835,7 +3844,7 @@ button,
   border: 1px solid var(--brand-border);
   background: var(--bg-surface);
   color: var(--brand);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   transition: all 0.15s ease;
@@ -3888,7 +3897,7 @@ button,
   letter-spacing: .06em;
 }
 .exhibit-heading span {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: .16em;
   color: var(--ink-muted);
 }
@@ -4041,3 +4050,110 @@ button,
 .exhibit[data-exhibit='world'] .exhibit-art { background: radial-gradient(circle at 30% 30%, #e6c46a 0, transparent 40%), linear-gradient(145deg, #173e4d, #2c6f73 60%, #7fb3a3); }
 .exhibit[data-exhibit='summer'] .exhibit-art { background: radial-gradient(circle at 70% 25%, #d8f0e0 0, transparent 42%), linear-gradient(145deg, #1f6b5c, #4ea58f 60%, #a7d9c4); }
 .exhibit[data-exhibit='moon'] .exhibit-art { background: radial-gradient(circle at 72% 22%, #f4e2a6 0, transparent 38%), linear-gradient(145deg, #1b1f3b, #3b3a5c 60%, #6e5a64); }
+
+/* ==========================================================================
+   第二轮：触控目标不小于 44×44（≤480px）、对比度、通用状态
+   ========================================================================== */
+@media (max-width: 480px) {
+  .brand,
+  .util-btn,
+  .view-mode-btn,
+  .reset-link,
+  .category-pill,
+  .region-pill,
+  .quick-pill,
+  .btn,
+  .card-btn,
+  .icon-btn,
+  .picker-chip {
+    min-height: 44px;
+  }
+
+  .util-btn,
+  .view-mode-btn,
+  .fav-icon-btn {
+    min-width: 44px;
+  }
+
+  .reset-link {
+    min-width: 44px;
+    padding: 2px 8px;
+  }
+
+  .fav-icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .view-mode-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .spectrum-swatch {
+    flex: 0 0 44px;
+    height: 44px;
+  }
+
+  .hero-actions .btn {
+    min-height: 44px;
+  }
+
+  .diff-toggle-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  #compareDiffToggle {
+    width: 24px;
+    height: 24px;
+    margin: 0 10px 0 0;
+  }
+
+  select,
+  input[type="text"],
+  input[type="search"] {
+    min-height: 44px;
+  }
+
+  /* 紧贴排列的小标签：用伪元素放大点按区域，不改版面 */
+  .taste-tag-btn,
+  .pastry-compare-btn,
+  .pastry-tea-chip {
+    position: relative;
+  }
+
+  .taste-tag-btn::after,
+  .pastry-compare-btn::after,
+  .pastry-tea-chip::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* A2-12：茶点卡片不能点开，去掉悬浮上浮 */
+.pastry-card {
+  cursor: default;
+}
+
+.pastry-card:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+}
+
+/* 通用：不可用状态 */
+[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 通用：脚本给视图标题聚焦时不显示焦点环 */
+[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
