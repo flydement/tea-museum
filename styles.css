@@ -1089,6 +1089,11 @@ code {
   color: #ffffff;
 }
 
+/* 夜读：白字配 #5eb884 只有 2.42:1，改用页面深色字 */
+[data-theme="night"] .card-btn-compare.is-selected {
+  color: var(--bg-page);
+}
+
 /* 紧凑列表模式 */
 .tea-grid.is-list-view {
   grid-template-columns: 1fr;
@@ -4157,3 +4162,12 @@ button,
 [tabindex="-1"]:focus:not(:focus-visible) {
   outline: none;
 }
+
+/* 防布局偏移：脚本首次渲染完成（body.is-ready）前，图鉴页特展以下的区块和页脚不可见（仍占位，不计入 CLS）。
+   shortcut: 4 秒后无论脚本是否跑完都显示，避免脚本出错时页面永远空白。 */
+body:not(.is-ready) #galleryView .container > :not(.exhibits),
+body:not(.is-ready) .site-footer {
+  visibility: hidden;
+  animation: tm-reveal 0s 4s forwards;
+}
+@keyframes tm-reveal { to { visibility: visible; } }

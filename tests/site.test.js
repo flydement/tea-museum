@@ -105,7 +105,9 @@ test('manifest 图标：192/512 PNG、maskable、apple-touch-icon 尺寸正确',
   }
   assert.match(html, /<link rel="apple-touch-icon" href="\.\/assets\/apple-touch-icon\.png"/);
   assert.deepEqual(pngSize('assets/apple-touch-icon.png'), [180, 180]);
-  assert.match(html, /<link rel="manifest" href="\.\/manifest\.webmanifest"/);
+  // manifest 由 js/pwa.js 在 http(s) 下注入；静态 link 会让 file:// 打开时报 CORS 错
+  assert.doesNotMatch(html, /<link rel="manifest"/);
+  assert.match(read('js/pwa.js'), /link\.rel = 'manifest'[\s\S]*\.\/manifest\.webmanifest/);
 });
 
 test('社交分享：og-cover 为 1200x630 并带 og/twitter 标签', () => {
