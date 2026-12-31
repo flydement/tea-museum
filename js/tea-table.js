@@ -240,7 +240,7 @@
       const plan = buildTablePlan(teas);
       const sceneButtons = TEA_TABLE_SCENES.map(
         (s) => `
-          <button type="button" class="sommelier-opt ${s.id === tableState.sceneId ? 'is-selected' : ''}" data-table-scene="${s.id}">
+          <button type="button" class="sommelier-opt ${s.id === tableState.sceneId ? 'is-selected' : ''}" aria-pressed="${s.id === tableState.sceneId}" data-table-scene="${s.id}">
             ${s.label}
           </button>
         `
@@ -249,7 +249,7 @@
       const guestButtons = [1, 2, 3, 4, 5, 6]
         .map(
           (n) => `
-          <button type="button" class="sommelier-opt ${n === tableState.guests ? 'is-selected' : ''}" data-table-guests="${n}">
+          <button type="button" class="sommelier-opt ${n === tableState.guests ? 'is-selected' : ''}" aria-pressed="${n === tableState.guests}" data-table-guests="${n}">
             ${n} 人
           </button>
         `
@@ -440,7 +440,7 @@
               ${presets
                 .map(
                   (p) => `
-                  <button type="button" class="timer-infusion-pill ${p.val === volumeMl ? 'is-active' : ''}" data-calc-vol="${p.val}">${p.label}</button>
+                  <button type="button" class="timer-infusion-pill ${p.val === volumeMl ? 'is-active' : ''}" aria-pressed="${p.val === volumeMl}" data-calc-vol="${p.val}">${p.label}</button>
                 `
                 )
                 .join('')}

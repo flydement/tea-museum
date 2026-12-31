@@ -6,12 +6,12 @@ const { runInNewContext } = require('node:vm');
 const source = readFileSync(require.resolve('../js/brew-timer.js'), 'utf8');
 
 // 手动推进时钟，不执行定时回调，模拟后台标签页被限频。
-function setup() {
+function setup(extra = {}) {
   let now = 0;
   let onVisible;
   let pending;
   const notifications = [];
-  const window = { TeaMuseumToast: (message) => notifications.push(message) };
+  const window = { TeaMuseumToast: (message) => notifications.push(message), ...extra };
   runInNewContext(source, {
     window,
     document: {
@@ -77,4 +77,15 @@ test('暂停续计保留不足一秒的时间，调整时长和重置后仍正�
   onVisible();
   assert.equal(timer.getState().remaining, 10);
   assert.equal(timer.getState().finished, false);
+});
+
+test('静音时出汤提醒仍走 toast（#toast 为 role=status），且计时区状态是礼貌型 live 区', () => {
+  const { timer, advance, onVisible, notifications } = setup({ TeaStorage: { isTimerMuted: () => true } });
+  advance(10000);
+  onVisible();
+  assert.equal(timer.getState().finished, true);
+  assert.equal(notifications.length, 1);
+  const html = timer.renderWidget({ id: 'sample', name: '示例茶', steepSchedule: [10] });
+  assert.match(html, /id="brewTimerStatus" role="status" aria-live="polite"/);
+  assert.doesNotMatch(html, /id="brewTimerDisplay"[^>]*aria-live/);
 });

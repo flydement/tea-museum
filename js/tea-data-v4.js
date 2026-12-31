@@ -45,7 +45,7 @@
       pairings: [
         {
           name: '徽州桂花顶市酥',
-          type: '中式茶点',
+          type: '中式糕点',
           flavorTag: '酥松微甜、芝麻桂花',
           sweetness: '微甜',
           texture: '酥脆',
@@ -55,7 +55,7 @@
         },
         {
           name: '青提冰皮绿豆糕',
-          type: '中式茶点',
+          type: '中式糕点',
           flavorTag: '清甜果香、凉润细腻',
           sweetness: '微甜',
           texture: '绵密',
@@ -103,7 +103,7 @@
       pairings: [
         {
           name: '咸蛋黄海苔米饼',
-          type: '咸口点心',
+          type: '咸香茶点',
           flavorTag: '咸鲜酥脆、海苔微香',
           sweetness: '低甜',
           texture: '酥脆',
@@ -113,7 +113,7 @@
         },
         {
           name: '白玉豆沙大福',
-          type: '和菓子',
+          type: '日式和菓子',
           flavorTag: '软糯清甜、米香微弹',
           sweetness: '微甜',
           texture: '软糯',
@@ -161,7 +161,7 @@
       pairings: [
         {
           name: '古法红枣核桃派',
-          type: '中式茶点',
+          type: '中式糕点',
           flavorTag: '软糯枣甜、酥脆核桃',
           sweetness: '中甜',
           texture: '柔韧',
@@ -171,7 +171,7 @@
         },
         {
           name: '陈皮话梅蜜饯',
-          type: '坚果蜜饯',
+          type: '坚果轻食',
           flavorTag: '酸甜生津、微咸陈香',
           sweetness: '中甜',
           texture: '柔韧',
@@ -219,7 +219,7 @@
       pairings: [
         {
           name: '徽州椒盐核桃酥',
-          type: '中式茶点',
+          type: '中式糕点',
           flavorTag: '咸甜坚果、酥松化渣',
           sweetness: '微甜',
           texture: '酥脆',
@@ -229,7 +229,7 @@
         },
         {
           name: '金丝蜜枣蒸米糕',
-          type: '中式茶点',
+          type: '中式糕点',
           flavorTag: '米香松软、温和枣甜',
           sweetness: '微甜',
           texture: '松软',
@@ -277,7 +277,7 @@
       pairings: [
         {
           name: '台湾土凤梨酥',
-          type: '中式茶点',
+          type: '中式糕点',
           flavorTag: '酸甜果纤、奶香酥皮',
           sweetness: '中甜',
           texture: '酥脆',
@@ -287,7 +287,7 @@
         },
         {
           name: '黑糖花生牛轧糖',
-          type: '坚果蜜饯',
+          type: '坚果轻食',
           flavorTag: '焦糖坚果、奶香柔韧',
           sweetness: '中甜',
           texture: '柔韧',
@@ -335,7 +335,7 @@
       pairings: [
         {
           name: '潮汕腐乳饼',
-          type: '咸口点心',
+          type: '咸香茶点',
           flavorTag: '咸甜酒香、酥皮蒜香',
           sweetness: '微甜',
           texture: '酥脆',
@@ -345,7 +345,7 @@
         },
         {
           name: '绿豆爽酥饼（朥饼）',
-          type: '中式茶点',
+          type: '中式糕点',
           flavorTag: '绵密豆香、轻甜酥润',
           sweetness: '中甜',
           texture: '绵密',
@@ -393,7 +393,7 @@
       pairings: [
         {
           name: '闽南贡糖（花生酥）',
-          type: '坚果蜜饯',
+          type: '坚果轻食',
           flavorTag: '香酥花生、麦芽轻甜',
           sweetness: '中甜',
           texture: '酥脆',
@@ -403,7 +403,7 @@
         },
         {
           name: '桂花马蹄爽糕',
-          type: '中式茶点',
+          type: '中式糕点',
           flavorTag: '清甜弹润、爽脆马蹄',
           sweetness: '微甜',
           texture: '弹润',
@@ -451,7 +451,7 @@
       pairings: [
         {
           name: '海盐黑巧布朗尼',
-          type: '西式甜点',
+          type: '西式烘焙',
           flavorTag: '浓醇可可、微咸焦香',
           sweetness: '中甜',
           texture: '绵密',
@@ -461,7 +461,7 @@
         },
         {
           name: '烟熏切达芝士脆饼',
-          type: '乳酪轻食',
+          type: '咸香茶点',
           flavorTag: '咸香奶酪、烘烤麦香',
           sweetness: '低甜',
           texture: '酥脆',
@@ -509,7 +509,7 @@
       pairings: [
         {
           name: '维多利亚海绵蛋糕',
-          type: '西式甜点',
+          type: '西式烘焙',
           flavorTag: '蛋奶松软、树莓果酱',
           sweetness: '中甜',
           texture: '松软',
@@ -519,7 +519,7 @@
         },
         {
           name: '黄油焦糖苹果派',
-          type: '西式甜点',
+          type: '西式烘焙',
           flavorTag: '肉桂果酸、焦香派皮',
           sweetness: '中甜',
           texture: '酥脆',
@@ -567,7 +567,7 @@
       pairings: [
         {
           name: '英式葡萄干司康配凝脂奶油',
-          type: '西式甜点',
+          type: '西式烘焙',
           flavorTag: '浓醇奶香、果干微甜',
           sweetness: '中甜',
           texture: '松软',
@@ -577,7 +577,7 @@
         },
         {
           name: '法式焦糖肉桂可颂',
-          type: '西式甜点',
+          type: '西式烘焙',
           flavorTag: '千层酥脆、焦糖黄油',
           sweetness: '中甜',
           texture: '酥脆',
@@ -625,7 +625,7 @@
       pairings: [
         {
           name: '云南鲜烤核桃仁',
-          type: '坚果蜜饯',
+          type: '坚果轻食',
           flavorTag: '原味脂香、清脆微甜',
           sweetness: '低甜',
           texture: '酥脆',
@@ -635,7 +635,7 @@
         },
         {
           name: '无糖原味米花糖',
-          type: '中式茶点',
+          type: '中式糕点',
           flavorTag: '稻米焦香、轻脆微甜',
           sweetness: '低甜',
           texture: '酥脆',
@@ -648,7 +648,7 @@
     {
       id: 'guangxi-liubao',
       name: '广西梧州六堡茶 · 陈香',
-      enName: 'Guangxi Liubao Dark Tea',
+      enName: 'Guangxi Aged Liubao Dark Tea',
       category: '黑茶',
       region: '中国大陆',
       origin: '中国 · 广西梧州苍梧六堡镇',
@@ -683,7 +683,7 @@
       pairings: [
         {
           name: '广式陈皮豆沙月饼',
-          type: '中式茶点',
+          type: '中式糕点',
           flavorTag: '绵密陈皮、浓甜豆沙',
           sweetness: '浓甜',
           texture: '绵密',
@@ -693,7 +693,7 @@
         },
         {
           name: '南洋斑斓椰丝卷',
-          type: '香料与地域茶点',
+          type: '异域甜点',
           flavorTag: '椰糖清甜、斑斓软韧',
           sweetness: '中甜',
           texture: '软糯',
@@ -741,7 +741,7 @@
       pairings: [
         {
           name: '江南桂花糖藕',
-          type: '中式茶点',
+          type: '中式糕点',
           flavorTag: '糯米软糯、桂蜜清甜',
           sweetness: '中甜',
           texture: '软糯',
@@ -751,7 +751,7 @@
         },
         {
           name: '杭州龙井茶酥',
-          type: '中式茶点',
+          type: '中式糕点',
           flavorTag: '清香酥皮、微甜豆沙',
           sweetness: '微甜',
           texture: '酥脆',
@@ -799,7 +799,7 @@
       pairings: [
         {
           name: '瑞典肉桂卷（Kanelbulle）',
-          type: '西式甜点',
+          type: '西式烘焙',
           flavorTag: '松软黄油、肉桂豆蔻',
           sweetness: '中甜',
           texture: '松软',
@@ -809,7 +809,7 @@
         },
         {
           name: '糖渍橙皮黑巧条',
-          type: '西式甜点',
+          type: '西式烘焙',
           flavorTag: '微苦可可、柑橘蜜饯',
           sweetness: '中甜',
           texture: '柔韧',
@@ -857,7 +857,7 @@
       pairings: [
         {
           name: '澳洲夏威夷果白巧曲奇',
-          type: '西式甜点',
+          type: '西式烘焙',
           flavorTag: '坚果奶香、酥脆香甜',
           sweetness: '中甜',
           texture: '酥脆',
@@ -867,7 +867,7 @@
         },
         {
           name: '百香果奇亚籽酸奶杯',
-          type: '乳酪轻食',
+          type: '咸香茶点',
           flavorTag: '热带果酸、清爽滑嫩',
           sweetness: '微甜',
           texture: '滑嫩',
@@ -915,7 +915,7 @@
       pairings: [
         {
           name: '蜂蜜燕麦蔓越莓能量棒',
-          type: '坚果蜜饯',
+          type: '坚果轻食',
           flavorTag: '谷物蜜香、微酸果干',
           sweetness: '微甜',
           texture: '柔韧',
@@ -925,7 +925,7 @@
         },
         {
           name: '烤杏仁蜂蜜马德琳',
-          type: '西式甜点',
+          type: '西式烘焙',
           flavorTag: '温润黄油、花蜜贝壳',
           sweetness: '微甜',
           texture: '松软',
