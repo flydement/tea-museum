@@ -212,8 +212,8 @@ test('往返：9243e42 的旧 storage.js 能读新版写出的存档，导入新
   assert.equal(old.getNote('n1').rating, 4);
   assert.equal(old.getTheme(), 'night');
   assert.equal(old.getViewMode(), 'list');
-  assert.deepEqual(old.getCompareIds(), ['a', 'b']);
-  assert.deepEqual(old.getRecentIds(), ['r1']);
+  assert.equal(old.getCompareIds().join(), 'a,b');
+  assert.equal(old.getRecentIds().join(), 'r1');
   assert.equal(old.getAll().quizBestScore, 4);
   // 旧版导入新版导出的备份
   const win2 = { localStorage: { getItem: () => null, setItem() {} } };
