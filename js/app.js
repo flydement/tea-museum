@@ -228,6 +228,11 @@
 
   const { escapeHtml } = window.TeaUtils;
 
+  // 进入模板的颜色值只接受 #rgb / #rrggbb / #rrggbbaa，其余回退中性灰。
+  function safeColor(value) {
+    return /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(String(value)) ? String(value) : '#999999';
+  }
+
   async function copyText(text, successMsg) {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -299,7 +304,7 @@
         <button
           type="button"
           class="spectrum-swatch"
-          style="background:${tea.liquorColor};"
+          style="background:${safeColor(tea.liquorColor)};"
           data-spectrum-id="${escapeHtml(tea.id)}"
           data-spectrum-label="${escapeHtml(tea.name)} · ${escapeHtml(tea.liquorName)}（${escapeHtml(tea.category)}）"
           title="${escapeHtml(tea.name)} · ${escapeHtml(tea.liquorName)}"
@@ -322,7 +327,7 @@
       .map(
         (t) => `
         <button type="button" class="picker-chip" data-recent-open="${escapeHtml(t.id)}">
-          <span class="mini-dot" style="background:${t.liquorColor}"></span>
+          <span class="mini-dot" style="background:${safeColor(t.liquorColor)}"></span>
           <span>${escapeHtml(t.name)}</span>
         </button>
       `
@@ -853,7 +858,7 @@
                 .map(
                   (entry) => `
                   <button type="button" class="pastry-tea-chip" data-open-detail="${escapeHtml(entry.tea.id)}">
-                    <span class="mini-dot" style="background:${entry.tea.liquorColor}"></span>
+                    <span class="mini-dot" style="background:${safeColor(entry.tea.liquorColor)}"></span>
                     <span>${escapeHtml(entry.tea.name)}</span>
                   </button>
                 `
@@ -888,7 +893,7 @@
         if (!tea) return '';
         return `
           <span class="dock-item">
-            <span class="mini-dot" style="background:${tea.liquorColor}"></span>
+            <span class="mini-dot" style="background:${safeColor(tea.liquorColor)}"></span>
             <span>${escapeHtml(tea.name)}</span>
             <button type="button" data-remove-compare="${escapeHtml(tea.id)}" aria-label="移出对比 ${escapeHtml(tea.name)}">×</button>
           </span>
@@ -937,7 +942,7 @@
             data-toggle-compare="${escapeHtml(tea.id)}"
             aria-pressed="${selected}"
           >
-            <span class="mini-dot" style="background:${tea.liquorColor}"></span>
+            <span class="mini-dot" style="background:${safeColor(tea.liquorColor)}"></span>
             <span>${escapeHtml(tea.name)}</span>
           </button>
         `;
@@ -1131,7 +1136,7 @@
     els.journalStatsCard.innerHTML = `
       <div class="journal-progress-top">
         <div>
-          <span class="sommelier-match" style="margin-right:8px;">${rank.icon} ${rank.title}</span>
+          <span class="sommelier-match" style="margin-right:8px;">${escapeHtml(rank.icon)} ${escapeHtml(rank.title)}</span>
           <strong style="font-family:var(--font-serif);font-size:18px;">全球茶文化品鉴进度</strong>
           <span style="margin-left:10px;font-size:13px;color:var(--ink-secondary);">收藏 ${user.favorites.length} 款 · 笔记 ${Object.keys(user.notes).length} 篇 · 识香最高 ${user.quizBestScore || 0}/5</span>
         </div>
@@ -1340,7 +1345,7 @@
         htmlParts.push(`
           <button type="button" class="cmd-item ${idx === state.cmdActiveIdx ? 'is-active' : ''}" data-cmd-idx="${idx}">
             <span style="display:inline-flex;align-items:center;gap:8px;">
-              <span class="mini-dot" style="background:${t.liquorColor}"></span>
+              <span class="mini-dot" style="background:${safeColor(t.liquorColor)}"></span>
               <strong>${escapeHtml(t.name)}</strong>
               <span class="cmd-item-sub">${escapeHtml(t.category)} · ${escapeHtml(t.region)}</span>
             </span>
@@ -1669,7 +1674,7 @@
             .map(
               (r) => `
               <button type="button" class="related-chip" data-open-detail="${escapeHtml(r.id)}">
-                <span class="mini-dot" style="background:${r.liquorColor}"></span>
+                <span class="mini-dot" style="background:${safeColor(r.liquorColor)}"></span>
                 <span>${escapeHtml(r.name)}</span>
                 <span style="color:var(--ink-muted);font-size:12px;">${escapeHtml(r.category)}</span>
               </button>
