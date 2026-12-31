@@ -1,8 +1,8 @@
 /* 清茗志 · Service Worker：预缓存核心文件，图片缓存优先；页面、脚本、样式、数据网络优先，失败回退缓存，避免新旧脚本混用。 */
-const CACHE = 'tea-museum-v11';
+const CACHE = 'tea-museum-v12';
 const CORE = [
   './', './index.html', './styles.css', './manifest.webmanifest',
-  './assets/favicon.svg', './assets/hero-tea.webp', './assets/exhibitions.webp',
+  './assets/favicon.svg', './assets/hero-tea.webp', './assets/exhibitions.webp', './assets/exhibitions-2.webp',
   './assets/hero-tea-640.webp', './assets/hero-tea-960.webp', './assets/icon-192.png', './assets/icon-512.png',
   './assets/icon-maskable-512.png', './assets/apple-touch-icon.png',
   './js/utils.js', './js/tea-data.js', './js/tea-data-extra.js', './js/tea-data-v4.js',

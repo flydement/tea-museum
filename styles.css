@@ -4050,11 +4050,11 @@ button,
 }
 #mainContent:focus { outline: none; }
 
-/* 第 7、8 场特展没有图集切片，使用渐变底色 */
-.exhibit[data-exhibit='winter'] .exhibit-art { background: radial-gradient(circle at 70% 25%, #d98a3d 0, transparent 45%), linear-gradient(145deg, #4a2412, #8a4a22 60%, #c9843c); }
-.exhibit[data-exhibit='world'] .exhibit-art { background: radial-gradient(circle at 30% 30%, #e6c46a 0, transparent 40%), linear-gradient(145deg, #173e4d, #2c6f73 60%, #7fb3a3); }
-.exhibit[data-exhibit='summer'] .exhibit-art { background: radial-gradient(circle at 70% 25%, #d8f0e0 0, transparent 42%), linear-gradient(145deg, #1f6b5c, #4ea58f 60%, #a7d9c4); }
-.exhibit[data-exhibit='moon'] .exhibit-art { background: radial-gradient(circle at 72% 22%, #f4e2a6 0, transparent 38%), linear-gradient(145deg, #1b1f3b, #3b3a5c 60%, #6e5a64); }
+/* 第 7–10 场特展用第二张图集 exhibitions-2.webp（2×2：冬藏、世界、夏日、月下），渐变留在下层作加载失败时的底色 */
+.exhibit[data-exhibit='winter'] .exhibit-art { background: url('./assets/exhibitions-2.webp') 0 0 / 200% 200% no-repeat, radial-gradient(circle at 70% 25%, #d98a3d 0, transparent 45%), linear-gradient(145deg, #4a2412, #8a4a22 60%, #c9843c); }
+.exhibit[data-exhibit='world'] .exhibit-art { background: url('./assets/exhibitions-2.webp') 100% 0 / 200% 200% no-repeat, radial-gradient(circle at 30% 30%, #e6c46a 0, transparent 40%), linear-gradient(145deg, #173e4d, #2c6f73 60%, #7fb3a3); }
+.exhibit[data-exhibit='summer'] .exhibit-art { background: url('./assets/exhibitions-2.webp') 0 100% / 200% 200% no-repeat, radial-gradient(circle at 70% 25%, #d8f0e0 0, transparent 42%), linear-gradient(145deg, #1f6b5c, #4ea58f 60%, #a7d9c4); }
+.exhibit[data-exhibit='moon'] .exhibit-art { background: url('./assets/exhibitions-2.webp') 100% 100% / 200% 200% no-repeat, radial-gradient(circle at 72% 22%, #f4e2a6 0, transparent 38%), linear-gradient(145deg, #1b1f3b, #3b3a5c 60%, #6e5a64); }
 
 /* ==========================================================================
    第二轮：触控目标不小于 44×44（≤480px）、对比度、通用状态
