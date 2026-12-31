@@ -228,6 +228,11 @@
 
   const { escapeHtml } = window.TeaUtils;
 
+  // 进入模板的颜色值只接受 #rgb / #rrggbb / #rrggbbaa，其余回退中性灰。
+  function safeColor(value) {
+    return /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(String(value)) ? String(value) : '#999999';
+  }
+
   async function copyText(text, successMsg) {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -277,6 +282,7 @@
     }
     if (els.themeIcon) els.themeIcon.textContent = t.icon;
     if (els.themeLabel) els.themeLabel.textContent = t.label;
+    if (els.themeToggleBtn) els.themeToggleBtn.setAttribute('aria-label', `${t.label}主题，点按切换`);
     if (Storage) Storage.setTheme(t.id);
     if (announce) showToast(`${t.icon} 已切换至「${t.name}」主题`);
   }
@@ -298,7 +304,7 @@
         <button
           type="button"
           class="spectrum-swatch"
-          style="background:${tea.liquorColor};"
+          style="background:${safeColor(tea.liquorColor)};"
           data-spectrum-id="${escapeHtml(tea.id)}"
           data-spectrum-label="${escapeHtml(tea.name)} · ${escapeHtml(tea.liquorName)}（${escapeHtml(tea.category)}）"
           title="${escapeHtml(tea.name)} · ${escapeHtml(tea.liquorName)}"
@@ -321,7 +327,7 @@
       .map(
         (t) => `
         <button type="button" class="picker-chip" data-recent-open="${escapeHtml(t.id)}">
-          <span class="mini-dot" style="background:${t.liquorColor}"></span>
+          <span class="mini-dot" style="background:${safeColor(t.liquorColor)}"></span>
           <span>${escapeHtml(t.name)}</span>
         </button>
       `
@@ -336,7 +342,7 @@
     if (els.statTotalRegions) els.statTotalRegions.textContent = `${totalRegions} 个地区`;
     if (els.statTotalPairings) els.statTotalPairings.textContent = `${totalPairings} 组`;
 
-    const allUser = Storage ? Storage.getAll() : { favorites: [], tasted: [], notes: {} };
+    const allUser = Storage ? Storage.getKnownView() : { favorites: [], tasted: [], notes: {} };
     if (els.statTastedProgress) {
       els.statTastedProgress.textContent = `${allUser.tasted.length} / ${TEAS.length}`;
     }
@@ -478,7 +484,9 @@
     els.resetFiltersBtn.hidden = chips.length === 0;
 
     els.quickFilterRow.querySelectorAll('[data-quick]').forEach((btn) => {
-      btn.classList.toggle('is-active', state.quickFilters.has(btn.dataset.quick));
+      const on = state.quickFilters.has(btn.dataset.quick);
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
     });
   }
 
@@ -486,6 +494,7 @@
     const primaryPairing = tea.pairings[0];
     const extraCount = tea.pairings.length - 1;
     const isCompared = state.compareIds.includes(tea.id);
+    const compareFull = state.compareIds.length >= MAX_COMPARE;
     const isFav = Storage ? Storage.isFavorite(tea.id) : false;
     const isTasted = Storage ? Storage.isTasted(tea.id) : false;
     const note = Storage ? Storage.getNote(tea.id) : null;
@@ -512,7 +521,7 @@
           </div>
           <div class="list-col-actions">
             <button type="button" class="fav-icon-btn ${isFav ? 'is-active' : ''}" data-action="toggle-fav" data-id="${escapeHtml(tea.id)}" aria-label="收藏 ${escapeHtml(tea.name)}">${isFav ? '♥' : '♡'}</button>
-            <button type="button" class="card-btn card-btn-compare ${isCompared ? 'is-selected' : ''}" style="padding:0 12px;" data-action="toggle-compare" data-id="${escapeHtml(tea.id)}">${isCompared ? '✓ 已对比' : '+ 对比'}</button>
+            <button type="button" class="card-btn card-btn-compare ${isCompared ? 'is-selected' : ''}" style="padding:0 12px;" data-action="toggle-compare" data-id="${escapeHtml(tea.id)}" aria-pressed="${isCompared}"${compareFull && !isCompared ? ` aria-disabled="true" title="已选满 ${MAX_COMPARE} 款，请先移出一款"` : ''}>${isCompared ? '✓ 已对比' : '+ 对比'}</button>
             <button type="button" class="card-btn card-btn-detail" style="padding:0 12px;" data-action="detail" data-id="${escapeHtml(tea.id)}">详情</button>
           </div>
         </article>
@@ -602,6 +611,7 @@
             data-action="toggle-compare"
             data-id="${escapeHtml(tea.id)}"
             aria-pressed="${isCompared}"
+            ${compareFull && !isCompared ? `aria-disabled="true" aria-label="+ 对比（已选满 ${MAX_COMPARE} 款，请先移出一款）" title="已选满 ${MAX_COMPARE} 款，请先移出一款"` : ''}
           >
             ${isCompared ? '✓ 已对比' : '+ 对比'}
           </button>
@@ -780,7 +790,9 @@
 
     if (els.pastryPrincipleRow) {
       els.pastryPrincipleRow.querySelectorAll('[data-pastry-principle]').forEach((btn) => {
-        btn.classList.toggle('is-active', state.pastryPrinciple === btn.dataset.pastryPrinciple);
+        const on = state.pastryPrinciple === btn.dataset.pastryPrinciple;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-pressed', String(on));
       });
     }
 
@@ -846,7 +858,7 @@
                 .map(
                   (entry) => `
                   <button type="button" class="pastry-tea-chip" data-open-detail="${escapeHtml(entry.tea.id)}">
-                    <span class="mini-dot" style="background:${entry.tea.liquorColor}"></span>
+                    <span class="mini-dot" style="background:${safeColor(entry.tea.liquorColor)}"></span>
                     <span>${escapeHtml(entry.tea.name)}</span>
                   </button>
                 `
@@ -881,7 +893,7 @@
         if (!tea) return '';
         return `
           <span class="dock-item">
-            <span class="mini-dot" style="background:${tea.liquorColor}"></span>
+            <span class="mini-dot" style="background:${safeColor(tea.liquorColor)}"></span>
             <span>${escapeHtml(tea.name)}</span>
             <button type="button" data-remove-compare="${escapeHtml(tea.id)}" aria-label="移出对比 ${escapeHtml(tea.name)}">×</button>
           </span>
@@ -930,7 +942,7 @@
             data-toggle-compare="${escapeHtml(tea.id)}"
             aria-pressed="${selected}"
           >
-            <span class="mini-dot" style="background:${tea.liquorColor}"></span>
+            <span class="mini-dot" style="background:${safeColor(tea.liquorColor)}"></span>
             <span>${escapeHtml(tea.name)}</span>
           </button>
         `;
@@ -1105,7 +1117,7 @@
   /* ===================== 我的茶单手账 ===================== */
   function renderMyListView() {
     const user = Storage
-      ? Storage.getAll()
+      ? Storage.getKnownView()
       : { favorites: [], tasted: [], notes: {}, quizBestScore: 0 };
     const tastedCount = user.tasted.length;
     const pct = Math.round((tastedCount / Math.max(1, TEAS.length)) * 100);
@@ -1124,7 +1136,7 @@
     els.journalStatsCard.innerHTML = `
       <div class="journal-progress-top">
         <div>
-          <span class="sommelier-match" style="margin-right:8px;">${rank.icon} ${rank.title}</span>
+          <span class="sommelier-match" style="margin-right:8px;">${escapeHtml(rank.icon)} ${escapeHtml(rank.title)}</span>
           <strong style="font-family:var(--font-serif);font-size:18px;">全球茶文化品鉴进度</strong>
           <span style="margin-left:10px;font-size:13px;color:var(--ink-secondary);">收藏 ${user.favorites.length} 款 · 笔记 ${Object.keys(user.notes).length} 篇 · 识香最高 ${user.quizBestScore || 0}/5</span>
         </div>
@@ -1138,7 +1150,9 @@
     `;
 
     els.journalSubtabs.querySelectorAll('[data-journal-tab]').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.journalTab === state.journalTab);
+      const on = btn.dataset.journalTab === state.journalTab;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', String(on));
     });
 
     let list = [];
@@ -1331,7 +1345,7 @@
         htmlParts.push(`
           <button type="button" class="cmd-item ${idx === state.cmdActiveIdx ? 'is-active' : ''}" data-cmd-idx="${idx}">
             <span style="display:inline-flex;align-items:center;gap:8px;">
-              <span class="mini-dot" style="background:${t.liquorColor}"></span>
+              <span class="mini-dot" style="background:${safeColor(t.liquorColor)}"></span>
               <strong>${escapeHtml(t.name)}</strong>
               <span class="cmd-item-sub">${escapeHtml(t.category)} · ${escapeHtml(t.region)}</span>
             </span>
@@ -1449,14 +1463,18 @@
 
   /* ===================== 详情弹窗 ===================== */
   let lastFocusedEl = null;
+  let lastFocusedCardId = '';
 
   function openDetail(teaId, historyMode = 'push', scrollTargetId = '') {
     const tea = getTeaById(teaId);
     if (!tea) return;
 
     const wasClosed = els.detailModal.hidden;
+    if (!wasClosed && state.activeDetailId && state.activeDetailId !== teaId) commitNote(false);
     if (wasClosed) {
       lastFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const card = lastFocusedEl && lastFocusedEl.closest ? lastFocusedEl.closest('.tea-card') : null;
+      lastFocusedCardId = card ? card.dataset.teaId : '';
     }
     state.activeDetailId = teaId;
     if (Storage) {
@@ -1639,6 +1657,7 @@
           </div>
           <textarea
             id="personalNoteInput"
+            aria-label="品茗笔记"
             class="note-textarea"
             placeholder="记下你的冲泡水温、试过的茶点搭配或香气感受（仅保存在本机浏览器）..."
           >${escapeHtml(note.text || '')}</textarea>
@@ -1655,7 +1674,7 @@
             .map(
               (r) => `
               <button type="button" class="related-chip" data-open-detail="${escapeHtml(r.id)}">
-                <span class="mini-dot" style="background:${r.liquorColor}"></span>
+                <span class="mini-dot" style="background:${safeColor(r.liquorColor)}"></span>
                 <span>${escapeHtml(r.name)}</span>
                 <span style="color:var(--ink-muted);font-size:12px;">${escapeHtml(r.category)}</span>
               </button>
@@ -1695,7 +1714,27 @@
     }
   }
 
+  // 与「保存」按钮同一套清洗（trim、评分限定）：仅在内容有变化时写入。
+  function commitNote(announce) {
+    const id = state.activeDetailId;
+    if (!Storage || !id) return;
+    const group = document.getElementById('noteStarGroup');
+    const input = document.getElementById('personalNoteInput');
+    if (!input) return;
+    const rating = group ? Number(group.dataset.rating) || 0 : 0;
+    if (!announce) {
+      const prev = Storage.getNote(id);
+      if (prev.text === input.value.trim() && prev.rating === Math.min(5, Math.max(0, Math.round(rating)))) return;
+    }
+    Storage.saveNote(id, rating, input.value);
+    syncStatsAndBadges();
+    renderGallery();
+    if (state.view === 'my-list') renderMyListView();
+    showToast(announce ? '📝 品茗笔记已保存到本地' : '📝 已自动保存品茗笔记');
+  }
+
   function closeDetail(updateHash = true, returnHome = false) {
+    commitNote(false);
     state.activeDetailId = null;
     els.detailModal.hidden = true;
     if (els.detailDialog) {
@@ -1712,6 +1751,11 @@
 
     if (updateHash) {
       history.replaceState({ view: state.view }, '', `#${state.view}`);
+    }
+    // 保存笔记会重绘卡片，原触发元素可能已脱离页面：改去找同一张卡。
+    if (lastFocusedEl && !lastFocusedEl.isConnected && lastFocusedCardId) {
+      const card = Array.from(document.querySelectorAll('.tea-card')).find((c) => c.dataset.teaId === lastFocusedCardId);
+      lastFocusedEl = card ? card.querySelector('[data-action="detail"], button') || card : null;
     }
     if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
       try {
@@ -1801,13 +1845,39 @@
     }
   }
 
+  function syncNavState(view) {
+    [[els.navGallery, 'gallery'], [els.navPastry, 'pastry'], [els.navCompare, 'compare'], [els.navMyList, 'my-list']].forEach(([btn, id]) => {
+      btn.classList.toggle('is-active', view === id);
+      btn.setAttribute('aria-current', view === id ? 'page' : 'false');
+    });
+  }
+
+  // 初始状态：HTML 里没写的 aria-pressed / aria-current / aria-selected 在这里补一次。
+  function initToggleStates() {
+    // 名称包含可见文字（WCAG 2.5.3）
+    [[els.detailPrevBtn, '上一款茶'], [els.detailNextBtn, '下一款茶']].forEach(([btn, what]) => {
+      if (!btn) return;
+      const visible = btn.textContent.replace(/[‹›]/g, '').trim();
+      btn.setAttribute('aria-label', `${visible}，${what}`);
+    });
+    syncNavState(state.view);
+    if (els.mobileTabBar) {
+      els.mobileTabBar.querySelectorAll('[data-mobile-view]').forEach((btn) => {
+        btn.setAttribute('aria-current', btn.dataset.mobileView === state.view ? 'page' : 'false');
+      });
+    }
+    els.quickFilterRow.querySelectorAll('[data-quick]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(state.quickFilters.has(btn.dataset.quick)));
+    });
+    els.journalSubtabs.querySelectorAll('[data-journal-tab]').forEach((btn) => {
+      btn.setAttribute('aria-selected', String(btn.dataset.journalTab === state.journalTab));
+    });
+  }
+
   function switchView(targetView, updateHash = true) {
     closeAllModals(false);
     state.view = targetView;
-    els.navGallery.classList.toggle('is-active', targetView === 'gallery');
-    els.navPastry.classList.toggle('is-active', targetView === 'pastry');
-    els.navCompare.classList.toggle('is-active', targetView === 'compare');
-    els.navMyList.classList.toggle('is-active', targetView === 'my-list');
+    syncNavState(targetView);
 
     if (els.mobileTabBar) {
       els.mobileTabBar.querySelectorAll('[data-mobile-view]').forEach((btn) => {
@@ -1837,7 +1907,18 @@
     if (updateHash) {
       history.replaceState({ view: targetView }, '', `#${targetView}`);
     }
+    if (updateHash) focusViewHeading(targetView);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // 用户主动切换视图后，把焦点（与读屏光标）移到该视图的第一个标题。
+  function focusViewHeading(view) {
+    const section = { gallery: els.heroSection, pastry: els.pastryView, compare: els.compareView, 'my-list': els.myListView }[view];
+    let heading = section && section.querySelector('h1, h2');
+    if (!heading && view === 'gallery') heading = els.galleryView.querySelector('h1, h2');
+    if (!heading) return;
+    if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+    heading.focus({ preventScroll: true });
   }
 
   function resetFilters() {
@@ -2213,17 +2294,37 @@
     els.importBackupInput.addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file || !Storage) return;
+      if (file.size > 1024 * 1024) {
+        showToast('导入失败：备份文件过大（上限 1MB）');
+        els.importBackupInput.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          Storage.importBackupJson(String(reader.result || ''));
-          syncStatsAndBadges();
-          renderMyListView();
-          renderGallery();
-          showToast('✓ 已成功合并导入品茗手账备份');
-        } catch {
-          showToast('导入失败：备份文件格式无效');
+          const raw = String(reader.result || '');
+          const sum = Storage.previewBackupJson(raw);
+          const lines = [
+            `新增收藏 ${sum.favoritesAdded} 款，新增已品鉴 ${sum.tastedAdded} 款`,
+            `新增笔记 ${sum.notesAdded} 篇，更新笔记 ${sum.notesUpdated} 篇（备份中更新的一方为准），保留本机笔记 ${sum.notesKept} 篇`,
+            sum.quizBestUpdated ? '识香最高分将被更新' : '识香最高分不变'
+          ];
+          if (!window.confirm(`导入这份备份？\n${lines.join('\n')}`)) {
+            showToast('已取消导入，未改动任何数据');
+          } else {
+            Storage.importBackupJson(raw);
+            syncStatsAndBadges();
+            renderMyListView();
+            renderGallery();
+            showToast('✓ 已合并导入品茗手账备份');
+          }
+        } catch (err) {
+          showToast(`导入失败：${err && err.message ? err.message : '备份文件格式无效'}`);
         }
+        els.importBackupInput.value = '';
+      };
+      reader.onerror = () => {
+        showToast('导入失败：无法读取该文件');
         els.importBackupInput.value = '';
       };
       reader.readAsText(file);
@@ -2363,13 +2464,7 @@
       }
       if (e.target.closest('#saveNoteBtn')) {
         if (!Storage || !state.activeDetailId) return;
-        const group = document.getElementById('noteStarGroup');
-        const input = document.getElementById('personalNoteInput');
-        Storage.saveNote(state.activeDetailId, group ? Number(group.dataset.rating) : 0, input ? input.value : '');
-        syncStatsAndBadges();
-        renderGallery();
-        if (state.view === 'my-list') renderMyListView();
-        showToast('📝 品茗笔记已保存到本地');
+        commitNote(true);
       }
     });
 
@@ -2541,6 +2636,7 @@
       }
     });
 
+    window.addEventListener('pagehide', () => commitNote(false));
     window.addEventListener('hashchange', applyHashRoute);
     window.addEventListener('popstate', applyHashRoute);
   }
@@ -2579,17 +2675,43 @@
     }
   }
 
+  // 首屏（hero 与统计）已是静态 HTML：先渲染图鉴首页和绑定事件，其余分批在空闲时渲染。
+  // shortcut: 带 hash 进入时仍按原顺序同步渲染，避免深链接依赖未渲染的部分；需要时再为深链接分批。
+  function runIdle(tasks) {
+    const next = () => {
+      const task = tasks.shift();
+      if (!task) return;
+      task();
+      if (tasks.length) schedule();
+    };
+    const schedule = () => {
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(next, { timeout: 800 });
+      else setTimeout(next, 32);
+    };
+    schedule();
+  }
+
   function init() {
+    if (Storage) Storage.setKnownIds(TEAS.map((t) => t.id));
     applyTheme(state.theme, false);
-    populateFilterOptions();
-    renderExhibitions();
-    renderLiquorSpectrum();
+    initToggleStates();
+    if (window.location.hash) {
+      populateFilterOptions();
+      renderExhibitions();
+      renderLiquorSpectrum();
+      renderCategories();
+      renderRegionBar();
+      renderGallery();
+      renderCompareDock();
+      bindEvents();
+      applyHashRoute();
+      return;
+    }
     renderCategories();
-    renderRegionBar();
     renderGallery();
-    renderCompareDock();
     bindEvents();
     applyHashRoute();
+    runIdle([populateFilterOptions, renderRegionBar, renderCompareDock, renderExhibitions, renderLiquorSpectrum]);
   }
 
   init();
